@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="OpenScreen — 发现电影与剧集，查找所在地区的正版观看平台。">
+  <title>OpenScreen — Find what to watch</title>
+  <link rel="preconnect" href="https://image.tmdb.org">
+  <link rel="preconnect" href="https://api.themoviedb.org">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="OpenScreen 首页"><span class="brand-mark">O</span><span>open<span class="brand-light">screen</span></span></a>
+    <nav class="main-nav" aria-label="主导航">
+      <button class="nav-link active" data-page="discover">发现</button>
+      <button class="nav-link" data-page="movie">电影</button>
+      <button class="nav-link" data-page="tv">剧集</button>
+      <button class="nav-link" data-page="watchlist">我的清单</button>
+    </nav>
+    <div class="top-actions">
+      <label class="region-control"><span>地区</span><select id="regionSelect" aria-label="选择地区">
+        <option value="US">美国</option><option value="CN">中国</option><option value="GB">英国</option><option value="JP">日本</option><option value="KR">韩国</option><option value="CA">加拿大</option><option value="AU">澳大利亚</option><option value="DE">德国</option><option value="FR">法国</option><option value="IN">印度</option><option value="BR">巴西</option><option value="MX">墨西哥</option>
+      </select></label>
+      <button class="icon-button" id="settingsButton" title="设置 API Token" aria-label="设置"><span>⚙</span></button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT FAVORITE STORY</div>
+        <h1>好故事，<em>值得被发现。</em></h1>
+        <p>探索电影与剧集，看看它们正在你所在的地区哪里上映、哪里可以观看。</p>
+        <form class="search-form" id="searchForm">
+          <span class="search-icon">⌕</span>
+          <input id="searchInput" type="search" placeholder="搜索电影、剧集或关键词…" autocomplete="off">
+          <button type="submit">开始探索 <span>→</span></button>
+        </form>
+        <div class="hero-meta"><span>电影与剧集发现</span><i></i><span>地区观看指南</span><i></i><span>个人收藏清单</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="poster poster-back"></div><div class="poster poster-mid"></div><div class="poster poster-front"><div class="poster-shine"></div><span>STORIES<br>LIVE HERE.</span></div>
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="floating-note">A WORLD OF<br><b>STORIES</b></div>
+      </div>
+    </section>
+
+    <section class="content-section">
+      <div class="section-heading">
+        <div><div class="section-kicker" id="sectionKicker">EDITOR'S RADAR</div><h2 id="sectionTitle">正在流行</h2><p id="sectionSubtitle">此刻大家都在看的电影与剧集</p></div>
+        <div class="section-tools"><div class="filter-tabs" id="filterTabs"><button class="filter-tab active" data-filter="all">全部</button><button class="filter-tab" data-filter="movie">电影</button><button class="filter-tab" data-filter="tv">剧集</button></div><button class="text-button" id="refreshButton">换一批 <span>↗</span></button></div>
+      </div>
+      <div id="statusMessage" class="status-message"><span class="status-dot"></span> 正在连接影视资料库…</div>
+      <div class="movie-grid" id="movieGrid"></div>
+      <div class="empty-state hidden" id="emptyState"><div class="empty-icon">✳</div><h3>这里暂时空空的</h3><p>添加 API Token 后，就能开始探索影视世界。</p><button class="primary-button" id="emptySettingsButton">配置 API Token</button></div>
+    </section>
+
+    <section class="bottom-banner">
+      <div class="banner-symbol">✳</div><div><div class="section-kicker">KEEP YOUR DISCOVERIES</div><h2>遇见好作品，先收藏起来。</h2><p>把感兴趣的电影和剧集加入清单，下次再决定看哪一部。</p></div><button class="outline-button" id="goWatchlist">查看我的清单 <span>→</span></button>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a class="brand footer-brand" href="#"><span class="brand-mark">O</span><span>open<span class="brand-light">screen</span></span></a>
+    <div class="footer-copy"><p>OpenScreen is an independent discovery interface. It does not host or stream video.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Streaming availability data is provided by JustWatch. Availability and links may change.</p></div>
+    <a class="footer-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB ↗</a>
+  </footer>
+
+  <dialog class="modal settings-modal" id="settingsModal">
+    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="关闭">×</button></form>
+    <div class="modal-kicker">PERSONAL API CONFIGURATION</div><h2>连接影视资料库</h2>
+    <p class="modal-description">OpenScreen 使用 TMDB 提供影视信息。请粘贴你的 API Read Access Token。Token 仅保存在当前浏览器，不会上传到 OpenScreen 服务器。</p>
+    <label class="field-label" for="tokenInput">TMDB API Read Access Token</label>
+    <textarea id="tokenInput" rows="4" placeholder="eyJhbGciOiJIUzI1NiJ9…"></textarea>
+    <div class="field-hint">在 <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB API 设置页面 ↗</a> 创建或查看 Token。</div>
+    <div class="modal-actions"><button class="outline-button" id="clearTokenButton" type="button">清除 Token</button><button class="primary-button" id="saveTokenButton" type="button">保存并连接 →</button></div>
+    <p class="privacy-note">请勿在公共设备上保存个人 Token。你也可以随时清除它。</p>
+  </dialog>
+
+  <dialog class="modal detail-modal" id="detailModal">
+    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="关闭">×</button></form>
+    <div id="detailContent"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
