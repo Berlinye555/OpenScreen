@@ -67,6 +67,23 @@
       renderCards(currentItems());
     }catch(error){setStatus(error.message,true);renderCards([]);}
   }
+  function renderExternalSources(item){
+    const title=titleOf(item),type=mediaType(item)==="tv"?"剧集":"电影";
+    const sites=[
+      {name:"奈菲影视",domain:"nfyingshi.com",url:"https://nfyingshi.com/",desc:"影视分类与在线播放站"},
+      {name:"奈飞工厂",domain:"netflixgc.com",url:"https://netflixgc.com/",desc:"电影与剧集资源入口"},
+      {name:"独播库",domain:"duboku.info",url:"https://duboku.info/",desc:"剧集与影视分类"},
+      {name:"FreeOK",domain:"gd-gdb.com",url:"https://gd-gdb.com/",desc:"电影、剧集与综艺"},
+      {name:"IBVIO",domain:"libvio.lat",url:"https://libvio.lat/",desc:"影视内容导航"},
+      {name:"山水资源",domain:"shanshui.xin",url:"https://shanshui.xin/",desc:"影视资源相关站点"},
+      {name:"POMO",domain:"pomo.mom",url:"https://pomo.mom/",desc:"高清电影索引与发现"}
+    ];
+    const grid=$("externalSourceResults");if(!grid)return;
+    grid.innerHTML=sites.map(site=>{
+      const search="https://www.google.com/search?q="+encodeURIComponent("site:"+site.domain+" "+title);
+      return '<article class="external-source-card"><div class="external-source-top"><b>'+escapeHtml(site.name)+'</b><span>'+type+'</span></div><p>'+escapeHtml(site.desc)+'</p><div class="external-source-actions"><a href="'+site.url+'" target="_blank" rel="noopener noreferrer">打开站点 ↗</a><a href="'+search+'" target="_blank" rel="noopener noreferrer">搜索《'+escapeHtml(title)+'》 ↗</a></div></article>';
+    }).join("");
+  }
   async function openDetail(item){
     state.selected=item;detailModal.showModal();
     const type=mediaType(item),backdrop=item.backdrop_path?IMG+"original"+item.backdrop_path:"";
@@ -81,7 +98,8 @@
       '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
       '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
       '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
-      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section>';
+      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="external-sources-section"><div class="external-sources-heading"><div><div class="cinema-section-label">THIRD-PARTY DISCOVERY</div><h3>第三方影视站点</h3></div><span class="cinema-muted">站外访问 · 请自行确认内容来源与版权</span></div><div class="external-source-grid" id="externalSourceResults"></div><p class="external-sources-note">这些入口只提供站点导航和片名搜索，不代表站点拥有作品版权。OpenScreen 不抓取或托管第三方视频地址。</p></section>';
+    renderExternalSources(item);
     $("detailClose").addEventListener("click",()=>detailModal.close());
     $("detailSave").addEventListener("click",()=>{toggleSaved(item);$("detailSave").textContent=isSaved(item)?"♥ 已收藏":"＋ 加入清单"});
     try{
