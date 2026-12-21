@@ -7,7 +7,7 @@
   <meta name="description" content="OpenScreen — 发现电影与剧集，查找所在地区的正版观看平台。">
   <title>OpenScreen — Find what to watch</title>
   <link rel="preconnect" href="https://image.tmdb.org">
-  <link rel="preconnect" href="https://api.themoviedb.org">
+  <link rel="preconnect" href="https://openscreen-tmdb.berlinye163.workers.dev">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -20,9 +20,7 @@
       <button class="nav-link" data-page="tv">剧集</button>
       <button class="nav-link" data-page="watchlist">我的清单</button>
     </nav>
-    <div class="top-actions">
-      <button class="icon-button" id="settingsButton" title="设置 API Token" aria-label="设置"><span>⚙</span></button>
-    </div>
+
   </header>
 
   <main class="shell">
@@ -51,7 +49,7 @@
       </div>
       <div id="statusMessage" class="status-message"><span class="status-dot"></span> 正在连接影视资料库…</div>
       <div class="movie-grid" id="movieGrid"></div>
-      <div class="empty-state hidden" id="emptyState"><div class="empty-icon">✳</div><h3>这里暂时空空的</h3><p>添加 API Token 后，就能开始探索影视世界。</p><button class="primary-button" id="emptySettingsButton">配置 API Token</button></div>
+      <div class="empty-state hidden" id="emptyState"><div class="empty-icon">✳</div><h3>这里暂时空空的</h3><p>试试其他关键词，或稍后再来发现新作品。</p></div>
     </section>
 
     <section class="bottom-banner">
@@ -64,17 +62,6 @@
     <div class="footer-copy"><p>OpenScreen is an independent discovery interface. It does not host or stream video.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Streaming availability data is provided by JustWatch. Availability and links may change.</p></div>
     <a class="footer-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB ↗</a>
   </footer>
-
-  <dialog class="modal settings-modal" id="settingsModal">
-    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="关闭">×</button></form>
-    <div class="modal-kicker">PERSONAL API CONFIGURATION</div><h2>连接影视资料库</h2>
-    <p class="modal-description">OpenScreen 使用 TMDB 提供影视信息。请粘贴你的 API Read Access Token。Token 仅保存在当前浏览器，不会上传到 OpenScreen 服务器。</p>
-    <label class="field-label" for="tokenInput">TMDB API Read Access Token</label>
-    <textarea id="tokenInput" rows="4" placeholder="eyJhbGciOiJIUzI1NiJ9…"></textarea>
-    <div class="field-hint">在 <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB API 设置页面 ↗</a> 创建或查看 Token。</div>
-    <div class="modal-actions"><button class="outline-button" id="clearTokenButton" type="button">清除 Token</button><button class="primary-button" id="saveTokenButton" type="button">保存并连接 →</button></div>
-    <p class="privacy-note">请勿在公共设备上保存个人 Token。你也可以随时清除它。</p>
-  </dialog>
 
   <dialog class="modal detail-modal" id="detailModal">
     <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="关闭">×</button></form>
