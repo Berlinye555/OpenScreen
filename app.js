@@ -71,19 +71,46 @@
   }
   async function openDetail(item){
     state.selected=item;detailModal.showModal();
-    const type=mediaType(item),poster=posterUrl(item.poster_path,"w500");
-    $("detailContent").innerHTML='<div class="detail-hero"><div>'+(poster?'<img class="detail-poster" src="'+poster+'" alt="">':'')+'</div><div class="detail-info"><div class="detail-type">'+(type==="tv"?"TELEVISION SERIES":"FEATURE FILM")+'</div><h2>'+escapeHtml(titleOf(item))+'</h2><div class="detail-meta">'+yearOf(item)+'　·　★ '+Number(item.vote_average||0).toFixed(1)+'</div><p class="detail-overview">'+escapeHtml(item.overview||"暂无简介。")+'</p><div class="detail-actions"><button class="primary-button" id="detailSave">'+(isSaved(item)?"♥ 已收藏":"＋ 加入清单")+'</button></div></div></div><section class="providers-section"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">当前地区："+regionNames[state.region]+" · 正版流媒体平台信息</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section>';
+    const type=mediaType(item),backdrop=item.backdrop_path?IMG+"original"+item.backdrop_path:"";
+    const poster=posterUrl(item.poster_path,"w500");
+    $("detailContent").innerHTML='<div class="cinema-detail">'+
+      '<div class="cinema-backdrop" '+(backdrop?'style="background-image:linear-gradient(90deg,rgba(12,13,17,.98) 0%,rgba(12,13,17,.82) 43%,rgba(12,13,17,.24) 100%),linear-gradient(0deg,#101014 0%,transparent 52%),url('+backdrop+')':'')+'></div>'+
+      '<div class="cinema-topline"><span class="cinema-brand">OPEN<span>SCREEN</span></span><button class="cinema-close" id="detailClose" aria-label="关闭">×</button></div>'+
+      '<div class="cinema-main"><div class="cinema-copy"><div class="detail-type">'+(type==="tv"?"SERIES":"FEATURE FILM")+'</div><h2>'+escapeHtml(titleOf(item))+'</h2>'+
+      '<div class="cinema-meta"><span>'+yearOf(item)+'</span><i></i><span>★ '+Number(item.vote_average||0).toFixed(1)+'</span><i></i><span>'+(type==="tv"?"剧集":"电影")+'</span></div>'+
+      '<p class="cinema-overview">'+escapeHtml(item.overview||"暂无剧情简介。")+'</p>'+
+      '<div class="cinema-actions"><button class="primary-button" id="detailSave">'+(isSaved(item)?"♥ 已收藏":"＋ 加入清单")+'</button><span class="cinema-region">观看地区 · '+regionNames[state.region]+'</span></div>'+
+      '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
+      '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
+      '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
+      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section>';
+    $("detailClose").addEventListener("click",()=>detailModal.close());
     $("detailSave").addEventListener("click",()=>{toggleSaved(item);$("detailSave").textContent=isSaved(item)?"♥ 已收藏":"＋ 加入清单"});
     try{
-      const [details,watch]=await Promise.all([api("/"+type+"/"+item.id,{language:"zh-CN"}),api("/"+type+"/"+item.id+"/watch/providers")]);
-      const region=watch.results?.[state.region];const providers=$("providerResults");
-      if(!region){providers.innerHTML='<div class="provider-empty">暂未找到该作品在'+regionNames[state.region]+'的观看平台信息。你可以尝试切换地区。</div>';return}
-      const groups=[["flatrate","订阅观看"],["free","免费观看"],["ads","含广告观看"],["rent","租赁"],["buy","购买"]];
-      let html="";
-      groups.forEach(([key,label])=>{const list=region[key];if(!list?.length)return;html+='<div class="provider-group"><h4>'+label+'</h4><div class="provider-list">'+list.map(p=>'<a class="provider-item" href="'+escapeHtml(region.link||"https://www.justwatch.com/")+'" target="_blank" rel="noopener"><img loading="lazy" src="'+IMG+'w92'+p.logo_path+'" alt=""><span>'+escapeHtml(p.provider_name)+'</span></a>').join("")+'</div></div>'});
-      providers.innerHTML=html||'<div class="provider-empty">该地区暂未提供观看平台数据。</div>';
-      if(region.link){const note=document.createElement("p");note.className="providers-note";note.innerHTML='平台信息由 JustWatch 提供。<a href="'+escapeHtml(region.link)+'" target="_blank" rel="noopener" style="color:var(--accent)">前往查看 ↗</a>';providers.appendChild(note)}
-      if(details.runtime)$("detailContent").querySelector(".detail-meta").textContent+= "　·　"+details.runtime+" 分钟";
+      const [details,watch,credits,images,recs]=await Promise.all([
+        api("/"+type+"/"+item.id,{language:"zh-CN"}),
+        api("/"+type+"/"+item.id+"/watch/providers"),
+        api("/"+type+"/"+item.id+"/credits"),
+        api("/"+type+"/"+item.id+"/images",{include_image_language:"zh,null,en"}),
+        api("/"+type+"/"+item.id+"/recommendations",{language:"zh-CN"})
+      ]);
+      const cast=(credits.cast||[]).slice(0,4);
+      $("detailCast").innerHTML=cast.length?cast.map(person=>'<div class="cast-person">'+(person.profile_path?'<img src="'+IMG+'w185'+person.profile_path+'" alt="">':'<span class="cast-avatar">✦</span>')+'<div><b>'+escapeHtml(person.name)+'</b><small>'+escapeHtml(person.character||"")+'</small></div></div>').join(""):'<span class="cinema-muted">暂无演职员资料</span>';
+      const stills=(images.backdrops||[]).slice(0,3);
+      $("detailStills").innerHTML=stills.length?stills.map(photo=>'<img src="'+IMG+'w500'+photo.file_path+'" alt="影片剧照" loading="lazy">').join(""):(poster?'<img src="'+poster+'" alt="影片海报">':'');
+      const related=(recs.results||[]).filter(x=>x.poster_path).slice(0,6);
+      $("detailRecommendations").innerHTML=related.length?related.map(x=>'<button class="recommend-card" data-id="'+x.id+'" data-type="'+type+'"><img src="'+posterUrl(x.poster_path,"w342")+'" alt=""><span>'+escapeHtml(titleOf(x))+'</span><small>'+yearOf(x)+'</small></button>').join(""):'<span class="cinema-muted">暂时没有相关推荐</span>';
+      $("detailRecommendations").querySelectorAll(".recommend-card").forEach((button,i)=>button.addEventListener("click",()=>openDetail(related[i])));
+      const region=watch.results?.[state.region],providers=$("providerResults");
+      if(!region){providers.innerHTML='<div class="provider-empty">暂未找到该作品在'+regionNames[state.region]+'的观看平台信息。</div>'}
+      else{
+        const groups=[["flatrate","订阅观看"],["free","免费观看"],["ads","含广告观看"],["rent","租赁"],["buy","购买"]];let html="";
+        groups.forEach(([key,label])=>{const list=region[key];if(!list?.length)return;html+='<div class="provider-group"><h4>'+label+'</h4><div class="provider-list">'+list.map(p=>'<a class="provider-item" href="'+escapeHtml(region.link||"https://www.justwatch.com/")+'" target="_blank" rel="noopener"><img loading="lazy" src="'+IMG+'w92'+p.logo_path+'" alt=""><span>'+escapeHtml(p.provider_name)+'</span></a>').join("")+'</div></div>'});
+        providers.innerHTML=html||'<div class="provider-empty">该地区暂未提供观看平台数据。</div>';
+        if(region.link){const note=document.createElement("p");note.className="providers-note";note.textContent="平台信息由 JustWatch 提供。";providers.appendChild(note)}
+      }
+      const genres=(details.genres||[]).map(g=>g.name).join(" / ");
+      const meta=$(".cinema-meta");if(meta){if(details.runtime)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+details.runtime+' 分钟</span>');if(genres)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+escapeHtml(genres)+'</span>')}
     }catch(error){$("providerResults").innerHTML='<div class="provider-empty">'+escapeHtml(error.message)+'</div>'}
   }
   function openSettings(){$("tokenInput").value=state.token;settingsModal.showModal()}
