@@ -1,12 +1,12 @@
 (() => {
-  const API = "https://api.themoviedb.org/3";
+  const API = "https://openscreen-tmdb.berlinye163.workers.dev/tmdb";
   const IMG = "https://image.tmdb.org/t/p/";
   const $ = (id) => document.getElementById(id);
   const supportedRegions = ["US","CN","GB","JP","KR","CA","AU","DE","FR","IN","BR","MX"];
   function detectRegion(){try{const locales=[...(navigator.languages||[]),navigator.language].filter(Boolean);for(const locale of locales){const region=new Intl.Locale(locale).region;if(region && supportedRegions.includes(region))return region;}}catch{}return "US"}
-  const state = { token: localStorage.getItem("openscreen_tmdb_token") || "", region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null, saved: readSaved() };
+  const state = { region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null, saved: readSaved() };
   const regionNames = {US:"美国",CN:"中国",GB:"英国",JP:"日本",KR:"韩国",CA:"加拿大",AU:"澳大利亚",DE:"德国",FR:"法国",IN:"印度",BR:"巴西",MX:"墨西哥"};
-  const settingsModal = $("settingsModal"), detailModal = $("detailModal");
+  const detailModal = $("detailModal");
 
   function readSaved(){try{return JSON.parse(localStorage.getItem("openscreen_saved") || "[]")}catch{return []}}
   function saveSaved(){localStorage.setItem("openscreen_saved",JSON.stringify(state.saved))}
@@ -20,9 +20,8 @@
   function isSaved(item){return state.saved.some(x=>x.id===item.id && x.type===mediaType(item))}
   function normalize(item,type){return {...item,media_type:item.media_type || type}}
   async function api(path,params={}) {
-    if(!state.token) throw new Error("请先配置 TMDB API Read Access Token。");
     const url=new URL(API+path);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
-    const res=await fetch(url,{headers:{Authorization:"Bearer "+state.token,Accept:"application/json"}});
+    const res=await fetch(url,{headers:{Accept:"application/json"}});
     if(!res.ok){let message="TMDB 请求失败（"+res.status+"）";try{const body=await res.json();message=body.status_message||message}catch{}throw new Error(message)}
     return res.json();
   }
@@ -57,7 +56,6 @@
   async function loadPage(){
     updateHeading();$("searchInput").value=state.query;
     if(state.page==="watchlist"){setStatus("已收藏 "+state.saved.length+" 部作品");renderCards(currentItems());return}
-    if(!state.token){setStatus("配置 TMDB Token 后即可加载影视内容");renderCards([]);$("emptySettingsButton").textContent="配置 API Token";return}
     setStatus("正在加载影视内容…");$("emptyState").classList.add("hidden");
     try{
       let data;
@@ -67,7 +65,7 @@
       else{data=await api("/trending/all/week",{language:"zh-CN"});state.items=(data.results||[]).filter(x=>["movie","tv"].includes(x.media_type))}
       setStatus(state.query?'搜索到 '+state.items.length+' 个结果':"已更新 · "+state.items.length+" 部作品");
       renderCards(currentItems());
-    }catch(error){setStatus(error.message,true);renderCards([]);if(/token|认证|authentication|unauthorized/i.test(error.message))settingsModal.showModal()}
+    }catch(error){setStatus(error.message,true);renderCards([]);}
   }
   async function openDetail(item){
     state.selected=item;detailModal.showModal();
@@ -113,15 +111,10 @@
       const meta=document.querySelector(".cinema-meta");if(meta){if(details.runtime)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+details.runtime+' 分钟</span>');if(genres)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+escapeHtml(genres)+'</span>')}
     }catch(error){$("providerResults").innerHTML='<div class="provider-empty">'+escapeHtml(error.message)+'</div>'}
   }
-  function openSettings(){$("tokenInput").value=state.token;settingsModal.showModal()}
   document.querySelectorAll(".nav-link").forEach(button=>button.addEventListener("click",()=>{state.page=button.dataset.page;state.query="";loadPage()}));
   document.querySelectorAll(".filter-tab").forEach(button=>button.addEventListener("click",()=>{state.filter=button.dataset.filter;document.querySelectorAll(".filter-tab").forEach(b=>b.classList.toggle("active",b===button));renderCards(currentItems())}));
   $("searchForm").addEventListener("submit",e=>{e.preventDefault();state.query=$("searchInput").value.trim();state.page="discover";state.filter="all";document.querySelectorAll(".filter-tab").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));loadPage();document.querySelector(".content-section").scrollIntoView({behavior:"smooth"})});
   $("refreshButton").addEventListener("click",()=>{state.query="";loadPage()});
-  $("settingsButton").addEventListener("click",openSettings);$("emptySettingsButton").addEventListener("click",openSettings);
-  $("saveTokenButton").addEventListener("click",()=>{const token=$("tokenInput").value.trim();if(!token){toast("请先粘贴 API Read Access Token");return}state.token=token;localStorage.setItem("openscreen_tmdb_token",token);settingsModal.close();toast("Token 已保存在当前浏览器");loadPage()});
-  $("clearTokenButton").addEventListener("click",()=>{state.token="";localStorage.removeItem("openscreen_tmdb_token");$("tokenInput").value="";settingsModal.close();toast("已清除本地 Token");loadPage()});
   $("goWatchlist").addEventListener("click",()=>{state.page="watchlist";state.query="";loadPage();document.querySelector(".content-section").scrollIntoView({behavior:"smooth"})});
-  if(!state.token){setStatus("首次使用：点击右上角设置，添加免费的 TMDB API Token");renderCards([]);$("emptySettingsButton").textContent="配置 API Token"}
-  else loadPage();
+  loadPage();
 })();
