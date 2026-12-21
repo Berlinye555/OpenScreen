@@ -110,7 +110,7 @@
         if(region.link){const note=document.createElement("p");note.className="providers-note";note.textContent="平台信息由 JustWatch 提供。";providers.appendChild(note)}
       }
       const genres=(details.genres||[]).map(g=>g.name).join(" / ");
-      const meta=$(".cinema-meta");if(meta){if(details.runtime)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+details.runtime+' 分钟</span>');if(genres)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+escapeHtml(genres)+'</span>')}
+      const meta=document.querySelector(".cinema-meta");if(meta){if(details.runtime)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+details.runtime+' 分钟</span>');if(genres)meta.insertAdjacentHTML("beforeend",'<i></i><span>'+escapeHtml(genres)+'</span>')}
     }catch(error){$("providerResults").innerHTML='<div class="provider-empty">'+escapeHtml(error.message)+'</div>'}
   }
   function openSettings(){$("tokenInput").value=state.token;settingsModal.showModal()}
