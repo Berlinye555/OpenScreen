@@ -2,7 +2,9 @@
   const API = "https://api.themoviedb.org/3";
   const IMG = "https://image.tmdb.org/t/p/";
   const $ = (id) => document.getElementById(id);
-  const state = { token: localStorage.getItem("openscreen_tmdb_token") || "", region: localStorage.getItem("openscreen_region") || "US", page: "discover", filter: "all", items: [], query: "", selected: null, saved: readSaved() };
+  const supportedRegions = ["US","CN","GB","JP","KR","CA","AU","DE","FR","IN","BR","MX"];
+  function detectRegion(){try{const locales=[...(navigator.languages||[]),navigator.language].filter(Boolean);for(const locale of locales){const region=new Intl.Locale(locale).region;if(region && supportedRegions.includes(region))return region;}}catch{}return "US"}
+  const state = { token: localStorage.getItem("openscreen_tmdb_token") || "", region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null, saved: readSaved() };
   const regionNames = {US:"美国",CN:"中国",GB:"英国",JP:"日本",KR:"韩国",CA:"加拿大",AU:"澳大利亚",DE:"德国",FR:"法国",IN:"印度",BR:"巴西",MX:"墨西哥"};
   const settingsModal = $("settingsModal"), detailModal = $("detailModal");
 
@@ -92,8 +94,6 @@
   $("settingsButton").addEventListener("click",openSettings);$("emptySettingsButton").addEventListener("click",openSettings);
   $("saveTokenButton").addEventListener("click",()=>{const token=$("tokenInput").value.trim();if(!token){toast("请先粘贴 API Read Access Token");return}state.token=token;localStorage.setItem("openscreen_tmdb_token",token);settingsModal.close();toast("Token 已保存在当前浏览器");loadPage()});
   $("clearTokenButton").addEventListener("click",()=>{state.token="";localStorage.removeItem("openscreen_tmdb_token");$("tokenInput").value="";settingsModal.close();toast("已清除本地 Token");loadPage()});
-  $("regionSelect").value=state.region in regionNames?state.region:"US";
-  $("regionSelect").addEventListener("change",e=>{state.region=e.target.value;localStorage.setItem("openscreen_region",state.region);if(state.selected)openDetail(state.selected);else loadPage()});
   $("goWatchlist").addEventListener("click",()=>{state.page="watchlist";state.query="";loadPage();document.querySelector(".content-section").scrollIntoView({behavior:"smooth"})});
   if(!state.token){setStatus("首次使用：点击右上角设置，添加免费的 TMDB API Token");renderCards([]);$("emptySettingsButton").textContent="配置 API Token"}
   else loadPage();
