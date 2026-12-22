@@ -36,12 +36,10 @@
       grid.appendChild(card);
     });
   }
-    const type=mediaType(item),index=state.saved.findIndex(x=>x.id===item.id&&x.type===type);
-    if(index>=0){state.saved.splice(index,1);toast("已从清单移除")}else{state.saved.unshift({id:item.id,type,title:titleOf(item),poster_path:item.poster_path,release_date:item.release_date,first_air_date:item.first_air_date,vote_average:item.vote_average,overview:item.overview});toast("已加入我的清单")}
-    saveSaved();renderCards(currentItems());
-  }
+  function currentItems(){return state.items.filter(x=>state.filter==="all"||mediaType(x)===state.filter)}
   function updateHeading(){
-    const [k,t,s]=map[state.page];$("sectionKicker").textContent=k;$("sectionTitle").textContent=t;$("sectionSubtitle").textContent=s;
+    const map={discover:["EDITOR'S RADAR","正在流行","此刻大家都在看的电影与剧集"],movie:["THE MOVIE COLLECTION","电影精选","从热门新片到经典佳作"],tv:["SERIES TO EXPLORE","剧集精选","从热门新剧到经典剧集"]};
+    const [k,t,s]=map[state.page]||map.discover;$("sectionKicker").textContent=k;$("sectionTitle").textContent=t;$("sectionSubtitle").textContent=s;
     document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page));
     $("hero").classList.toggle("hidden",state.page!=="discover");
   }
