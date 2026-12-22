@@ -29,7 +29,7 @@
 
 - 先只研究结构简单、能从浏览器直接请求的 type 0 / type 1 数据源。
 - 当前前端实现支持配置 type 0 XML 与 type 1 JSON CMS API，并行按片名搜索，解析 vod_play_from / vod_play_url，筛选 HTTP(S) 直链；不运行 Spider/JAR/Python 等服务端爬虫。
-- 浏览器检索请求经独立 Cloudflare CMS Worker 转发，以解决部分 CMS 的浏览器 CORS 限制。Worker 仅允许明确列出的 HTTPS 域名、`/api.php/provide/vod` 路径及 `videolist/detail` 操作，响应体上限 2 MB；不代理媒体文件。自定义域名须先审核并加入白名单。
+- 浏览器检索请求经独立 Cloudflare CMS Worker 转发，以解决部分 CMS 的浏览器 CORS 限制。Worker 仅允许明确列出的 HTTPS 域名、`/api.php/provide/vod` 路径及 `videolist/list/detail` 操作，响应体上限 2 MB；不代理媒体文件。自定义域名须先审核并加入白名单。
 - 对每条线路保存来源名、原始播放项、解析状态、媒体类型、失败原因；不能把播放页 URL 当成媒体 URL。
 - 优先选择公开、稳定、无需登录且允许跨域访问的测试源。不要把网上随意搜到的配置文件直接当成可信代码执行。
 - type 3 / Spider 需要运行时、依赖和更高权限，先不纳入静态站主线。
@@ -49,9 +49,9 @@ Node WebTorrent bridge 仅保留为可选实验目录，不是 OpenScreen 的部
 
 1. **完成纯浏览器 WebTorrent 实测**：使用官方授权测试种子，记录浏览器、Peer 数、首帧、seek、上传下载数据。未实测前不宣称成功。
 2. **建立通用浏览器播放器**：支持 MP4/WebM 与 HLS，统一处理加载、错误、切换线路和销毁播放器实例。
-3. **接入 TVBox type 0/1 适配器**：先做一个可验证的公开测试源，再扩展来源；每个源都要记录成功率和失败原因。
-4. **把多源搜索接到影片详情页**：按影片名/年份/集数匹配，去重并展示来源；用户选线路后再尝试站内播放。
-5. **再评估 WebTorrent 与其他来源**：它是补充能力，不是所有影片都能用的通用解法。
+3. **TVBox 检索诊断与兼容**：逐源记录成功、无匹配、上游拒绝、代理错误；同时尝试 `ac=videolist` 与 `ac=list` 两种常见查询动作。
+4. **详情页统一播放入口**：详情页同时提供 CMS 线路和 Magnet/Torrent 输入；HTTP(S)/HLS 由通用 video 播放器处理，Magnet 由浏览器 WebTorrent 处理。
+5. **实测验收**：逐一记录 CMS 搜索、详情、播放 URL、浏览器媒体播放结果；WebTorrent 记录 WebRTC Peer、元数据、首帧和 seek。代码存在不等于播放成功。
 
 ## 验收口径
 
@@ -76,3 +76,12 @@ OpenScreen 可从 TVboxorg 与 jiusanzhou 两个公开配置仓库读取 `sites`
 ## CMS 代理的边界
 
 CMS Worker 地址：`https://openscreen-cms-proxy.berlinye163.workers.dev`。它只解决浏览器到 CMS 检索 API 的跨域问题，不保证上游 API 在线或返回正确结构。检索成功后，视频仍由浏览器直连来源媒体 URL；MP4/WebM 可否播放取决于来源是否允许媒体访问，HLS 还要求清单与分片满足浏览器 CORS。Referer、Cookie、地区限制、加密/DRM、失效链接均不会由该代理绕过。代理目前只支持白名单内的 HTTPS MacCMS 常见接口路径。
+
+
+## 当前实现记录（2026-12-22）
+
+- TVBox 搜索诊断已加入详情页：每个来源单独显示搜索命中、无匹配或失败原因。
+- 搜索适配器先尝试 `ac=videolist`，无结果或被拒绝时回退 `ac=list`；CMS 成功 JSON 中的 `msg` 文本不再被误判为错误（先检查 list 数组和业务 code）。
+- `openscreen-cms-proxy` 已更新为允许 `videolist`、`list`、`detail`，仍限制来源 HTTPS 域名、API 路径和 2 MB 响应体，不转发媒体文件。
+- 详情页已加入 Magnet/Torrent 输入，使用 WebTorrent 3.0.21、WebRTC Peer 与根目录 Service Worker；选择种子内的视频文件后流入同一 HTML5 video 元素。浏览器回退按钮/页面关闭时的连接清理仍需实测。
+- 上述改动已通过 `app.js` 语法检查并提交 GitHub。尚未完成线上浏览器验证；CMS 可用源数量、真实媒体首帧、WebTorrent Peer/seek 均未验收，不得标记为成功。
