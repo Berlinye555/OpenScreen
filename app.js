@@ -70,15 +70,6 @@
       const removedIndex=Number(button.dataset.removeIndex),next=sources.filter((_,i)=>i!==removedIndex);savePlaybackSources(item,next);renderPlayback(item);
       if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}else{const nextIndex=Math.min(removedIndex,next.length-1);playSource(next[nextIndex],nextIndex)}
     }));
-    const form=$("addPlaybackSource");
-    if(form)form.onsubmit=event=>{
-      event.preventDefault();
-      const url=$("playbackUrl").value.trim(),name=$("playbackName").value.trim()||("线路 "+(sources.length+1)),quality=$("playbackQuality").value;
-      let parsed;try{parsed=new URL(url)}catch{toast("请输入有效的播放地址");return}
-      if(parsed.protocol!=="https:"){toast("目前只接受 HTTPS 播放地址");return}
-      if(!/\.(m3u8|mp4|webm)(\?|#|$)/i.test(parsed.pathname+parsed.search+parsed.hash)){toast("地址需为可直接访问的 m3u8、MP4 或 WebM 文件");return}
-      sources.push({url:parsed.href,name,quality});savePlaybackSources(item,sources);renderPlayback(item);playSource(sources[sources.length-1],sources.length-1);form.reset();$("playbackQuality").value="1080P";toast("播放线路已添加到本机");
-    };
   }
   async function playSource(source,index){
     const player=$("openScreenPlayer"),status=$("playerStatus");if(!player||!source)return;
@@ -118,7 +109,7 @@
       '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
       '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
       '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
-      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">MULTI-SOURCE PLAYER</div><h3>在线播放</h3><p>切换已添加的播放线路；视频由来源站点直接提供，不经过 OpenScreen 服务器。</p></div><span class="player-local-tag">本机线路库</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">尚未添加播放线路</div><div class="playback-sources" id="playbackSources"></div><form class="add-playback-source" id="addPlaybackSource"><div class="add-source-title">添加播放线路</div><div class="add-source-fields"><input id="playbackName" type="text" maxlength="24" placeholder="线路名称，例如：官方线路"><input id="playbackUrl" type="url" required placeholder="HTTPS 的 m3u8 / MP4 / WebM 地址"><select id="playbackQuality"><option>4K</option><option selected>1080P</option><option>720P</option><option>480P</option><option>未知</option></select><button type="submit">添加线路</button></div><small>仅添加你拥有使用权或获准嵌入的直连媒体地址。线路保存在当前浏览器，不上传到 OpenScreen 服务器。</small></form></section>';
+      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">MULTI-SOURCE PLAYER</div><h3>在线播放</h3><p>播放源由影视数据源自动匹配；视频由来源站点直接提供。</p></div><span class="player-local-tag">自动匹配线路</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">暂无匹配的播放线路</div><div class="playback-sources" id="playbackSources"></div></section>';
     renderPlayback(item);
     $("detailClose").addEventListener("click",()=>detailModal.close());
     try{
