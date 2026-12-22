@@ -2,6 +2,11 @@
   "name": "openscreen-webtorrent-node-lab",
   "private": true,
   "type": "module",
-  "scripts": { "start": "node server.mjs" },
-  "dependencies": { "webtorrent": "3.0.21" }
+  "scripts": {
+    "start": "node server.mjs",
+    "check:range": "node check-range.mjs"
+  },
+  "dependencies": {
+    "webtorrent": "3.0.21"
+  }
 }
