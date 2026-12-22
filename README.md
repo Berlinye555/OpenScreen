@@ -21,7 +21,7 @@
 
 **https://berlinye555.github.io/OpenScreen/lab/webtorrent/**
 
-实验使用 WebTorrent 3.0.21 和官方 Sintel 公共测试种子，验证浏览器 WebRTC Peer 发现、视频文件识别、Service Worker 流式传输及 HTML5 播放。详细说明见 [lab/webtorrent/README.md](lab/webtorrent/README.md)。
+实验使用 WebTorrent 3.0.21 和官方 Sintel 公共测试种子，验证浏览器 WebRTC Peer 发现、视频文件识别、Service Worker 流式传输及 HTML5 播放。详细说明见 [浏览器实验说明](lab/webtorrent/README.md)。Node 端桥接实验见 [lab/webtorrent-node/README.md](lab/webtorrent-node/README.md)。
 
 注意：浏览器 WebTorrent 只能连接 WebRTC-capable peers，不能直接连接传统 BT TCP/UDP peers。测试请仅使用自己拥有、公共领域或明确授权的内容。WebTorrent 默认会在下载时向其他节点上传数据。
 
@@ -31,6 +31,7 @@
 - `styles.css`：样式与响应式布局
 - `app.js`：TMDB 搜索、详情、地区观看平台及播放区域逻辑
 - `lab/webtorrent/`：独立的浏览器端 P2P 播放实验
+- `lab/webtorrent-node/`：独立的 Node.js 22 WebTorrent 节点与 HTTP Range 桥接实验（Docker Compose，默认仅回环地址监听）
 - Cloudflare Worker：TMDB API 代理，Token 通过 Worker Secret 管理
 
 ## 本地运行
