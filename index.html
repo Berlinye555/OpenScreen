@@ -8,7 +8,7 @@
   <title>OpenScreen — Find what to watch</title>
   <link rel="preconnect" href="https://image.tmdb.org">
   <link rel="preconnect" href="https://openscreen-tmdb.berlinye163.workers.dev">
-  <link rel="stylesheet" href="./styles.css?v=20261222-5">
+  <link rel="stylesheet" href="./styles.css?v=20261222-6">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -32,7 +32,7 @@
     <button class="side-static" type="button" disabled>高清资源</button>
     <div class="side-foot">OPENSCREEN<br><span>YOUR SCREEN, YOUR STORIES.</span></div>
   </aside>
-  <main class="shell">
+  <main class="shell" id="homePage">
     <section class="hero" id="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT FAVORITE STORY</div>
@@ -59,17 +59,15 @@
 
   </main>
 
-  <footer class="footer">
+  <main class="detail-page hidden" id="detailPage"></main>
+
+  <footer class="footer" id="siteFooter">
     <a class="brand footer-brand" href="#"><span class="brand-mark">O</span><span>open<span class="brand-light">screen</span></span></a>
     <div class="footer-copy"><p>OpenScreen is an independent discovery interface. It does not host or stream video.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Streaming availability data is provided by JustWatch. Availability and links may change.</p></div>
     <a class="footer-link" href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB ↗</a>
   </footer>
 
-  <dialog class="modal detail-modal" id="detailModal">
-    <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="关闭">×</button></form>
-    <div id="detailContent"></div>
-  </dialog>
   <div class="toast" id="toast" role="status"></div>
-  <script src="./app.js?v=20261222-5"></script>
+  <script src="./app.js?v=20261222-6"></script>
 </body>
 </html>
