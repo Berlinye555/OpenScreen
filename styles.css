@@ -127,3 +127,18 @@
 /* Automatic source matching retry */
 .playback-retry{margin:12px auto 0;display:block;padding:9px 18px;border:1px solid #ffffff35;border-radius:8px;background:#ffffff0b;color:#e5e7eb;font-size:13px;font-weight:700;cursor:pointer}
 .playback-retry:hover{background:#ffffff18}
+
+/* Compact discovery search */
+.hero{min-height:400px;padding:54px 0 46px}
+.hero-copy{max-width:540px}
+.search-form{height:46px;max-width:450px;padding:4px 5px 4px 14px;border-radius:8px;box-shadow:0 10px 30px #0003}
+.search-icon{font-size:23px;margin-right:8px}
+.search-form input{font-size:12px}
+.search-form button{padding:10px 14px;font-size:11px;border-radius:5px}
+.search-form button span{font-size:15px;margin-left:8px}
+@media(max-width:650px){
+ .hero{min-height:370px;padding:48px 0 36px}
+ .search-form{height:44px;max-width:100%;padding-left:12px}
+ .search-form button{padding:10px 11px;font-size:10px}
+ .search-form button span{margin-left:4px}
+}
