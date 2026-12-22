@@ -127,11 +127,18 @@
       let gid=match.id;
       if(playLink){try{gid=new URL(playLink.getAttribute("href"),"https://pomo.mom").searchParams.get("gid")||gid}catch{}}
       const playHtml=await pomoRequest("/pomo/play",{gid});
-      const rawMatch=playHtml.match(/const\s+rawData\s*=\s*(\[[\s\S]*?\]);/);
-      if(!rawMatch)throw new Error("已匹配到《"+detailTitle+"》，但 POMO 播放页没有提供可识别的选集数据");
+      const rawMatch=playHtml.match(/(?:const|let|var)?\s*(?:window\.)?rawData\s*=\s*(\[[\s\S]*?\])\s*;?/);
+      if(!rawMatch){
+        const pageTitle=playHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()||"无标题";
+        const hints=["rawData","plyr_player","captcha","verify","login","current_logid"].filter(token=>playHtml.toLowerCase().includes(token.toLowerCase()));
+        throw new Error("已匹配到《"+detailTitle+"》，但 POMO 播放页未返回选集变量（页面："+pageTitle+"；HTML "+playHtml.length+" 字符；标记："+(hints.join(", ")||"无")+")");
+      }
       let rawData;
-      try{rawData=JSON.parse(rawMatch[1])}catch{throw new Error("POMO 选集数据格式暂不兼容")}
-      if(!Array.isArray(rawData)||!rawData.length)throw new Error("POMO 播放页没有可用选集");
+      try{rawData=JSON.parse(rawMatch[1])}catch{
+        const quoted=rawMatch[1].match(/"(?:\\.|[^"\\])*"/g);
+        if(quoted&&quoted.length)try{rawData=quoted.map(value=>JSON.parse(value))}catch{}
+      }
+      if(!Array.isArray(rawData)||!rawData.length)throw new Error("POMO 找到了选集变量，但其数据格式无法安全解析");
       const episodes=rawData.map((value,index)=>{
         const raw=String(value||""),split=raw.indexOf("$");
         return {name:(split>=0?raw.slice(0,split):"线路 "+(index+1)).trim(),url:(split>=0?raw.slice(split+1):raw).trim()};
