@@ -219,3 +219,7 @@ body{background:#111214;color:#f3f4f6}
 .tvbox-source-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff10}.tvbox-source-item b,.tvbox-source-item small{display:block;overflow-wrap:anywhere}.tvbox-source-item b{font-size:11px}.tvbox-source-item small{font-size:9px;color:#8f98a2;margin-top:4px}.tvbox-source-item button{padding:7px 10px;background:#392c2d}.tvbox-help{line-height:1.7;margin:12px 0 0}
 .detail-page .playback-sources{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:700px){.subpage-toolbar{padding:0 18px}.detail-page .cinema-main{padding-top:48px}.tvbox-settings-heading{align-items:flex-start;flex-direction:column}#tvboxSourceForm{grid-template-columns:1fr 1fr}#tvboxSourceApi{grid-column:1/-1}#tvboxSourceForm button{min-height:38px}.detail-page .playback-sources{grid-template-columns:1fr}}
+
+.tvbox-import-row{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.tvbox-import-row button{border:1px solid #71869a;border-radius:6px;background:#293b4a;color:#f5f8fa;padding:9px 13px;font-size:11px;cursor:pointer}
+.tvbox-import-row span{font-size:10px;color:#929ca6;line-height:1.6}
