@@ -123,3 +123,7 @@
   .cinema-support .cinema-stills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .cinema-support .cinema-stills img,.cinema-support .cinema-stills img:first-child{height:110px}
 }
+
+/* Automatic source matching retry */
+.playback-retry{margin:12px auto 0;display:block;padding:9px 18px;border:1px solid #ffffff35;border-radius:8px;background:#ffffff0b;color:#e5e7eb;font-size:13px;font-weight:700;cursor:pointer}
+.playback-retry:hover{background:#ffffff18}
