@@ -105,11 +105,12 @@
       '<div class="cinema-main"><div class="cinema-copy"><div class="detail-type">'+(type==="tv"?"SERIES":"FEATURE FILM")+'</div><h2>'+escapeHtml(titleOf(item))+'</h2>'+
       '<div class="cinema-meta"><span>'+yearOf(item)+'</span><i></i><span>★ '+Number(item.vote_average||0).toFixed(1)+'</span><i></i><span>'+(type==="tv"?"剧集":"电影")+'</span></div>'+
       '<p class="cinema-overview">'+escapeHtml(item.overview||"暂无剧情简介。")+'</p>'+
-      '<div class="cinema-actions"><span class="cinema-region">观看地区 · '+regionNames[state.region]+'</span></div>'+
-      '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
-      '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
+      '<div class="cinema-actions"><span class="cinema-region">观看地区 · '+regionNames[state.region]+'</span></div></div></div>'+
+      '<section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">WATCH NOW</div><h3>在线播放</h3><p>优先播放匹配到的线路；视频由来源站点直接提供。</p></div><span class="player-local-tag">播放区域</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">暂无匹配的播放线路</div><div class="playback-sources" id="playbackSources"></div></section>'+
+      '<section class="cinema-support"><div class="cinema-support-main"><div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div>'+
+      '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div></section>'+
       '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
-      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">MULTI-SOURCE PLAYER</div><h3>在线播放</h3><p>播放源由影视数据源自动匹配；视频由来源站点直接提供。</p></div><span class="player-local-tag">自动匹配线路</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">暂无匹配的播放线路</div><div class="playback-sources" id="playbackSources"></div></section>';
+      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section>';
     renderPlayback(item);
     $("detailClose").addEventListener("click",()=>detailModal.close());
     try{
