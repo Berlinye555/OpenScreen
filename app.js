@@ -4,12 +4,10 @@
   const $ = (id) => document.getElementById(id);
   const supportedRegions = ["US","CN","GB","JP","KR","CA","AU","DE","FR","IN","BR","MX"];
   function detectRegion(){try{const locales=[...(navigator.languages||[]),navigator.language].filter(Boolean);for(const locale of locales){const region=new Intl.Locale(locale).region;if(region && supportedRegions.includes(region))return region;}}catch{}return "US"}
-  const state = { region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null, saved: readSaved() };
+  const state = { region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null };
   const regionNames = {US:"美国",CN:"中国",GB:"英国",JP:"日本",KR:"韩国",CA:"加拿大",AU:"澳大利亚",DE:"德国",FR:"法国",IN:"印度",BR:"巴西",MX:"墨西哥"};
   const detailModal = $("detailModal");
 
-  function readSaved(){try{return JSON.parse(localStorage.getItem("openscreen_saved") || "[]")}catch{return []}}
-  function saveSaved(){localStorage.setItem("openscreen_saved",JSON.stringify(state.saved))}
   function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2300)}
   function setStatus(message, error=false){const el=$("statusMessage");el.innerHTML='<span class="status-dot"></span> '+escapeHtml(message);el.classList.toggle("error",error)}
   function escapeHtml(value=""){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -17,7 +15,6 @@
   function yearOf(item){const date=item.release_date || item.first_air_date || "";return date ? date.slice(0,4) : "年份未知"}
   function mediaType(item){return item.media_type || (item.first_air_date ? "tv" : "movie")}
   function posterUrl(path,size="w342"){return path ? IMG+size+path : ""}
-  function isSaved(item){return state.saved.some(x=>x.id===item.id && x.type===mediaType(item))}
   function normalize(item,type){return {...item,media_type:item.media_type || type}}
   async function api(path,params={}) {
     const url=new URL(API+path);Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
@@ -39,16 +36,13 @@
       grid.appendChild(card);
     });
   }
-  function toggleSaved(item){
     const type=mediaType(item),index=state.saved.findIndex(x=>x.id===item.id&&x.type===type);
     if(index>=0){state.saved.splice(index,1);toast("已从清单移除")}else{state.saved.unshift({id:item.id,type,title:titleOf(item),poster_path:item.poster_path,release_date:item.release_date,first_air_date:item.first_air_date,vote_average:item.vote_average,overview:item.overview});toast("已加入我的清单")}
     saveSaved();renderCards(currentItems());
   }
-  function currentItems(){if(state.page==="watchlist")return state.saved.filter(x=>state.filter==="all"||mediaType(x)===state.filter);return state.items.filter(x=>state.filter==="all"||mediaType(x)===state.filter)}
   function updateHeading(){
     const [k,t,s]=map[state.page];$("sectionKicker").textContent=k;$("sectionTitle").textContent=t;$("sectionSubtitle").textContent=s;
     document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page));
-    $("filterTabs").classList.toggle("hidden",state.page==="watchlist");
     $("hero").classList.toggle("hidden",state.page!=="discover");
   }
   async function loadPage(){
