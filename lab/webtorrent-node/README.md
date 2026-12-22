@@ -23,7 +23,17 @@ docker compose logs -f
 
 默认使用 WebTorrent 官方文档中的 Sintel 测试种子。需要换种子时再编辑 `.env`，只使用自己拥有、公共领域或明确授权的 Magnet。
 
-## 自动检查 HTTP Range 播放能力\n\n等待 `/status` 中 `ready=true` 且文件列表出现后，在服务器执行：\n\n```bash\ndocker compose exec webtorrent-node npm run check:range\n```\n\n脚本会自动挑选视频文件（没有视频扩展名时选最大文件），发起 `Range: bytes=0-1023` 请求，并检查是否返回 `206 Partial Content`。这只能证明 HTTP Range 通道可用，不等于浏览器已完成实际播放或拖动测试。\n\n状态接口（本机）：
+## 自动检查 HTTP Range 播放能力
+
+等待 `/status` 中 `ready=true` 且文件列表出现后，在服务器执行：
+
+```bash
+docker compose exec webtorrent-node npm run check:range
+```
+
+脚本会自动挑选视频文件（没有视频扩展名时选最大文件），发起 `Range: bytes=0-1023` 请求，并检查是否返回 `206 Partial Content`。这只能证明 HTTP Range 通道可用，不等于浏览器已完成实际播放或拖动测试。
+
+状态接口（本机）：
 
 ```bash
 curl http://127.0.0.1:8096/health
