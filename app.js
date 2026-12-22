@@ -30,13 +30,12 @@
     $("emptyState").classList.toggle("hidden",items.length!==0);
     if(!items.length)return;
     items.forEach(item=>{
-      const type=mediaType(item),saved=isSaved(item),card=document.createElement("article");card.className="movie-card";
+      const type=mediaType(item),card=document.createElement("article");card.className="movie-card";
       const poster=posterUrl(item.poster_path),rating=Number(item.vote_average||0).toFixed(1);
       card.innerHTML='<div class="poster-wrap">'+(poster?'<img loading="lazy" src="'+poster+'" alt="'+escapeHtml(titleOf(item))+' 海报">':'<div class="poster-placeholder">✳</div>')+
-        '<span class="rating-pill">★ '+rating+'</span><button class="save-button '+(saved?"saved":"")+'" aria-label="'+(saved?"取消收藏":"加入收藏")+'" title="'+(saved?"取消收藏":"加入收藏")+'">'+(saved?"♥":"＋")+'</button></div>'+
+        '<span class="rating-pill">★ '+rating+'</span></div>'+
         '<div class="card-type">'+(type==="tv"?"TV SERIES":"MOVIE")+'</div><div class="card-title">'+escapeHtml(titleOf(item))+'</div><div class="card-meta">'+yearOf(item)+' · '+(item.vote_count||0).toLocaleString()+" 评分"+'</div>';
       card.addEventListener("click",()=>openDetail(item));
-      card.querySelector(".save-button").addEventListener("click",e=>{e.stopPropagation();toggleSaved(item)});
       grid.appendChild(card);
     });
   }
@@ -47,7 +46,6 @@
   }
   function currentItems(){if(state.page==="watchlist")return state.saved.filter(x=>state.filter==="all"||mediaType(x)===state.filter);return state.items.filter(x=>state.filter==="all"||mediaType(x)===state.filter)}
   function updateHeading(){
-    const map={discover:["EDITOR'S RADAR","正在流行","此刻大家都在看的电影与剧集"],movie:["THE MOVIE COLLECTION","电影精选","从热门新片到经典佳作"],tv:["SERIES TO EXPLORE","剧集精选","找到下一部值得追的剧"],watchlist:["YOUR PERSONAL LIBRARY","我的清单","你收藏的电影与剧集"]};
     const [k,t,s]=map[state.page];$("sectionKicker").textContent=k;$("sectionTitle").textContent=t;$("sectionSubtitle").textContent=s;
     document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===state.page));
     $("filterTabs").classList.toggle("hidden",state.page==="watchlist");
@@ -55,7 +53,6 @@
   }
   async function loadPage(){
     updateHeading();$("searchInput").value=state.query;
-    if(state.page==="watchlist"){setStatus("已收藏 "+state.saved.length+" 部作品");renderCards(currentItems());return}
     setStatus("正在加载影视内容…");$("emptyState").classList.add("hidden");
     try{
       let data;
@@ -125,14 +122,13 @@
       '<div class="cinema-main"><div class="cinema-copy"><div class="detail-type">'+(type==="tv"?"SERIES":"FEATURE FILM")+'</div><h2>'+escapeHtml(titleOf(item))+'</h2>'+
       '<div class="cinema-meta"><span>'+yearOf(item)+'</span><i></i><span>★ '+Number(item.vote_average||0).toFixed(1)+'</span><i></i><span>'+(type==="tv"?"剧集":"电影")+'</span></div>'+
       '<p class="cinema-overview">'+escapeHtml(item.overview||"暂无剧情简介。")+'</p>'+
-      '<div class="cinema-actions"><button class="primary-button" id="detailSave">'+(isSaved(item)?"♥ 已收藏":"＋ 加入清单")+'</button><span class="cinema-region">观看地区 · '+regionNames[state.region]+'</span></div>'+
+      '<div class="cinema-actions"><span class="cinema-region">观看地区 · '+regionNames[state.region]+'</span></div>'+
       '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
       '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
       '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
       '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">MULTI-SOURCE PLAYER</div><h3>在线播放</h3><p>切换已添加的播放线路；视频由来源站点直接提供，不经过 OpenScreen 服务器。</p></div><span class="player-local-tag">本机线路库</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">尚未添加播放线路</div><div class="playback-sources" id="playbackSources"></div><form class="add-playback-source" id="addPlaybackSource"><div class="add-source-title">添加播放线路</div><div class="add-source-fields"><input id="playbackName" type="text" maxlength="24" placeholder="线路名称，例如：官方线路"><input id="playbackUrl" type="url" required placeholder="HTTPS 的 m3u8 / MP4 / WebM 地址"><select id="playbackQuality"><option>4K</option><option selected>1080P</option><option>720P</option><option>480P</option><option>未知</option></select><button type="submit">添加线路</button></div><small>仅添加你拥有使用权或获准嵌入的直连媒体地址。线路保存在当前浏览器，不上传到 OpenScreen 服务器。</small></form></section>';
     renderPlayback(item);
     $("detailClose").addEventListener("click",()=>detailModal.close());
-    $("detailSave").addEventListener("click",()=>{toggleSaved(item);$("detailSave").textContent=isSaved(item)?"♥ 已收藏":"＋ 加入清单"});
     try{
       const [details,watch,credits,images,recs]=await Promise.all([
         api("/"+type+"/"+item.id,{language:"zh-CN"}),
@@ -164,6 +160,5 @@
   document.querySelectorAll(".filter-tab").forEach(button=>button.addEventListener("click",()=>{state.filter=button.dataset.filter;document.querySelectorAll(".filter-tab").forEach(b=>b.classList.toggle("active",b===button));renderCards(currentItems())}));
   $("searchForm").addEventListener("submit",e=>{e.preventDefault();state.query=$("searchInput").value.trim();state.page="discover";state.filter="all";document.querySelectorAll(".filter-tab").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));loadPage();document.querySelector(".content-section").scrollIntoView({behavior:"smooth"})});
   $("refreshButton").addEventListener("click",()=>{state.query="";loadPage()});
-  $("goWatchlist").addEventListener("click",()=>{state.page="watchlist";state.query="";loadPage();document.querySelector(".content-section").scrollIntoView({behavior:"smooth"})});
   loadPage();
 })();
