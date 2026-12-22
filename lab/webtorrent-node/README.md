@@ -17,15 +17,11 @@
 ```bash
 cd OpenScreen/lab/webtorrent-node
 cp .env.example .env
-nano .env
-```
-
-把官方 WebTorrent 浏览器实验页中 Sintel 的 Magnet 填入 `MAGNET_URI`，然后：
-
-```bash
 docker compose up -d --build
 docker compose logs -f
 ```
+
+默认使用 WebTorrent 官方文档中的 Sintel 测试种子。需要换种子时再编辑 `.env`，只使用自己拥有、公共领域或明确授权的 Magnet。
 
 状态接口（本机）：
 
