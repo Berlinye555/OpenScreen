@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014"><title>OpenScreen · WebTorrent Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#101014;--panel:#19191f;--line:#303039;--muted:#a1a1ad;--accent:#b8f36b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0,#242a24 0,transparent 36%),var(--bg);color:#f5f5f6;font:15px/1.5 Inter,system-ui,sans-serif}
+main{width:min(1040px,calc(100% - 32px));margin:42px auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}.brand{font-weight:800;letter-spacing:-.04em;font-size:21px}.brand b{color:var(--accent)}a{color:var(--accent)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 10px}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.05em;line-height:1.08;margin:0 0 12px}.intro{color:var(--muted);max-width:680px;margin-bottom:26px}
+.panel{background:rgba(25,25,31,.92);border:1px solid var(--line);border-radius:18px;padding:20px;margin:16px 0}
+label{display:block;color:#c7c7cf;font-size:13px;margin:0 0 8px}textarea,input,select{width:100%;background:#101015;border:1px solid #3a3a45;border-radius:10px;color:#f5f5f6;padding:12px;font:inherit;outline:none}textarea{min-height:88px;resize:vertical;overflow-wrap:anywhere}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}button{border:0;border-radius:10px;padding:11px 17px;font:600 14px inherit;cursor:pointer;background:var(--accent);color:#14170f}button.secondary{background:#303039;color:#eee}button:disabled{opacity:.45;cursor:not-allowed}
+video{width:100%;max-height:560px;background:#050506;border-radius:12px;display:block}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}.stat{background:#111116;border:1px solid var(--line);border-radius:10px;padding:12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:18px;font-variant-numeric:tabular-nums}
+.progress{height:7px;background:#33333c;border-radius:99px;overflow:hidden;margin-top:12px}.progress span{height:100%;width:0;display:block;background:var(--accent);transition:width .2s}
+#log{height:145px;overflow:auto;white-space:pre-wrap;color:#b8b8c2;background:#101015;border-radius:10px;padding:12px;font:12px/1.6 ui-monospace,monospace}
+.note{font-size:13px;color:var(--muted)}.warning{color:#f3cb79}.file-row{display:flex;gap:10px;align-items:center;margin:10px 0}.file-row select{flex:1}
+@media(max-width:620px){main{margin:24px auto}.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:14px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">open<b>screen</b> / LAB</div><span class="tag">WEBTORRENT 3.0.21</span></header>
+<h1>浏览器端 P2P 播放实验</h1>
+<p class="intro">独立验证 Magnet → WebRTC Peer → 视频文件 → HTML5 播放器。这里不会把视频上传到 OpenScreen 服务器；实验流量由浏览器直接参与 P2P 网络。</p>
+<section class="panel">
+<label for="magnet">Magnet / .torrent URL</label>
+<textarea id="magnet" spellcheck="false">magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fsintel.torrent</textarea>
+<div class="actions"><button id="start">连接并播放</button><button id="stop" class="secondary" disabled>停止 / 清理</button><button id="useDemo" class="secondary">恢复官方测试种子</button></div>
+<p class="note warning">仅使用自己拥有、公共领域或明确授权的种子。下载过程中 WebTorrent 默认也会向其他节点上传已获得的数据。</p>
+</section>
+<section class="panel">
+<video id="player" controls playsinline preload="metadata"></video>
+<div class="file-row"><label for="files" style="margin:0;white-space:nowrap">视频文件</label><select id="files" disabled><option>等待种子元数据…</option></select></div>
+<div class="progress"><span id="bar"></span></div>
+<div class="stats">
+<div class="stat"><small>Peer 连接数</small><strong id="peers">0</strong></div>
+<div class="stat"><small>下载进度</small><strong id="percent">0%</strong></div>
+<div class="stat"><small>下载速度</small><strong id="down">0 KB/s</strong></div>
+<div class="stat"><small>已下载</small><strong id="downloaded">0 MB</strong></div>
+</div>
+</section>
+<section class="panel"><label>运行日志</label><div id="log">页面已就绪。点击“连接并播放”开始实验。</div></section>
+<p class="note">实验说明：浏览器端只支持 WebRTC Peer，普通 BT TCP/UDP Peer 不会直接连入。若 Peer 为 0，不代表代码必然故障，也可能是该种子没有 WebTorrent/WebRTC 做种者。<a href="https://webtorrent.io/docs" target="_blank" rel="noreferrer">WebTorrent 官方文档</a></p>
+</main>
+<script type="module">
+import WebTorrent from 'https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js';
+const $=id=>document.getElementById(id);
+let client=null,torrent=null,timer=null,files=[];
+const log=(msg)=>{const box=$('log');box.textContent+='\n'+new Date().toLocaleTimeString()+'  '+msg;box.scrollTop=box.scrollHeight};
+const fmt=n=>{if(!Number.isFinite(n))return '0 B';const u=['B','KB','MB','GB'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]};
+function renderStats(){if(!torrent)return;$('peers').textContent=torrent.numPeers;$('percent').textContent=(torrent.progress*100).toFixed(1)+'%';$('bar').style.width=(torrent.progress*100)+'%';$('down').textContent=fmt(torrent.downloadSpeed)+'/s';$('downloaded').textContent=fmt(torrent.downloaded)}
+function cleanup(){if(timer)clearInterval(timer);timer=null;if(client){client.destroy(err=>{if(err)log('清理错误：'+err.message)});client=null}torrent=null;files=[];$('player').removeAttribute('src');$('player').load();$('files').innerHTML='<option>等待种子元数据…</option>';$('files').disabled=true;$('start').disabled=false;$('stop').disabled=true}
+async function start(){
+ const id=$('magnet').value.trim();if(!id){log('请先输入 Magnet 或 .torrent URL');return}
+ cleanup();$('start').disabled=true;$('stop').disabled=false;log('初始化 WebTorrent；WebRTC 支持：'+WebTorrent.WEBRTC_SUPPORT);
+ if(!WebTorrent.WEBRTC_SUPPORT){log('当前浏览器不支持 WebRTC，无法进行浏览器 P2P');cleanup();return}
+ try{
+  const reg=await navigator.serviceWorker.register('./sw.min.js',{scope:'./'});await navigator.serviceWorker.ready;
+  client=new WebTorrent();client.createServer({controller:reg});log('Service Worker 已就绪，开始发现 Peer…');
+  client.on('error',e=>log('客户端错误：'+e.message));
+  client.add(id,{announce:['wss://tracker.openwebtorrent.com','wss://tracker.btorrent.xyz','wss://tracker.fastcast.nz']},t=>{
+   torrent=t;log('元数据已取得：'+t.name+'；文件数 '+t.files.length);
+   files=t.files.filter(f=>/\.(mp4|m4v|webm|mov|ogv|mkv)$/i.test(f.name));
+   if(!files.length){files=t.files;log('没有识别到常见视频扩展名，展示全部文件')}
+   $('files').innerHTML=files.map((f,i)=>'<option value="'+i+'">'+f.name+' · '+fmt(f.length)+'</option>').join('');$('files').disabled=false;
+   playSelected();t.on('wire',()=>log('Peer 已连接；当前 '+t.numPeers+' 个'));t.on('noPeers',()=>log('当前没有可用 Peer（等待 WebRTC 做种节点）'));t.on('warning',e=>log('警告：'+e.message));t.on('error',e=>log('种子错误：'+e.message));timer=setInterval(renderStats,700);renderStats();
+  },e=>{log('种子错误：'+e.message);cleanup()});
+ }catch(e){log('启动失败：'+e.message);cleanup()}
+}
+function playSelected(){if(!torrent||!files.length)return;const f=files[Number($('files').value)||0];$('player').pause();f.streamTo($('player'));log('已将 '+f.name+' 接入播放器（按需取块）')}
+$('start').addEventListener('click',start);$('stop').addEventListener('click',()=>{cleanup();log('客户端已停止，连接已清理')});$('useDemo').addEventListener('click',()=>{$('magnet').value='magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fsintel.torrent'});
+$('files').addEventListener('change',playSelected);window.addEventListener('beforeunload',()=>{if(client)client.destroy()});
+</script></body></html>
