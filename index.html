@@ -8,20 +8,30 @@
   <title>OpenScreen — Find what to watch</title>
   <link rel="preconnect" href="https://image.tmdb.org">
   <link rel="preconnect" href="https://openscreen-tmdb.berlinye163.workers.dev">
-  <link rel="stylesheet" href="./styles.css?v=20261222-4">
+  <link rel="stylesheet" href="./styles.css?v=20261222-5">
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
     <a class="brand" href="#" aria-label="OpenScreen 首页"><span class="brand-mark">O</span><span>open<span class="brand-light">screen</span></span></a>
-    <nav class="main-nav" aria-label="主导航">
-      <button class="nav-link active" data-page="discover">发现</button>
-      <button class="nav-link" data-page="movie">电影</button>
-      <button class="nav-link" data-page="tv">剧集</button>
-    </nav>
-
+    <form class="search-form header-search" id="searchForm">
+      <span class="search-icon">⌕</span>
+      <input id="searchInput" type="search" placeholder="搜索电影、剧集…" autocomplete="off">
+      <button type="submit" aria-label="搜索">搜索</button>
+    </form>
+    <div class="top-actions"><span class="header-caption">DISCOVER · WATCH · REPEAT</span></div>
   </header>
-
+  <aside class="side-nav" aria-label="内容分类">
+    <button class="nav-link active" data-page="discover">精选</button>
+    <button class="nav-link" data-page="movie">电影</button>
+    <button class="nav-link" data-page="tv">剧集</button>
+    <div class="side-divider"></div>
+    <div class="side-label">探索</div>
+    <button class="side-static" type="button" disabled>热门榜</button>
+    <button class="side-static" type="button" disabled>即将上线</button>
+    <button class="side-static" type="button" disabled>高清资源</button>
+    <div class="side-foot">OPENSCREEN<br><span>YOUR SCREEN, YOUR STORIES.</span></div>
+  </aside>
   <main class="shell">
     <section class="hero" id="hero">
       <div class="hero-copy">
@@ -33,7 +43,8 @@
           <input id="searchInput" type="search" placeholder="搜索电影、剧集或关键词…" autocomplete="off">
           <button type="submit">开始探索 <span>→</span></button>
         </form>
-        <div class="hero-meta"><span>电影与剧集发现</span><i></i><span>地区观看指南</span><i></i><span>高清多数据源播放</span></div>
+        <div class="hero-meta"><span>电影与剧集发现</span><i></i><span>地区观看指南</span><i></i><span>多来源播放探索</span></div>
+        <div class="hero-thumbs" id="heroThumbs"></div>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="poster poster-back"></div><div class="poster poster-mid"></div><div class="poster poster-front"><div class="poster-shine"></div><span>STORIES<br>LIVE HERE.</span></div>
@@ -64,6 +75,6 @@
     <div id="detailContent"></div>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
-  <script src="./app.js?v=20261222-4"></script>
+  <script src="./app.js?v=20261222-5"></script>
 </body>
 </html>
