@@ -82,14 +82,14 @@
       if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}
     }));
     const form=$("addPlaybackSource");
-    form?.addEventListener("submit",event=>{
+    if(form)form.onsubmit=event=>{
       event.preventDefault();
       const url=$("playbackUrl").value.trim(),name=$("playbackName").value.trim()||("线路 "+(sources.length+1)),quality=$("playbackQuality").value;
       let parsed;try{parsed=new URL(url)}catch{toast("请输入有效的播放地址");return}
       if(parsed.protocol!=="https:"){toast("目前只接受 HTTPS 播放地址");return}
       if(!/\.(m3u8|mp4|webm)(\?|#|$)/i.test(parsed.pathname+parsed.search+parsed.hash)){toast("地址需为可直接访问的 m3u8、MP4 或 WebM 文件");return}
       sources.push({url:parsed.href,name,quality});savePlaybackSources(item,sources);renderPlayback(item);playSource(sources[sources.length-1],sources.length-1);form.reset();$("playbackQuality").value="1080P";toast("播放线路已添加到本机");
-    });
+    };
   }
   async function playSource(source,index){
     const player=$("openScreenPlayer"),status=$("playerStatus");if(!player||!source)return;
