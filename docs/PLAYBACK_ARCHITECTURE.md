@@ -29,6 +29,7 @@
 
 - 先只研究结构简单、能从浏览器直接请求的 type 0 / type 1 数据源。
 - 当前前端实现支持配置 type 0 XML 与 type 1 JSON CMS API，并行按片名搜索，解析 vod_play_from / vod_play_url，筛选 HTTP(S) 直链；不运行 Spider/JAR/Python 等服务端爬虫。
+- 浏览器检索请求经独立 Cloudflare CMS Worker 转发，以解决部分 CMS 的浏览器 CORS 限制。Worker 仅允许明确列出的 HTTPS 域名、`/api.php/provide/vod` 路径及 `videolist/detail` 操作，响应体上限 2 MB；不代理媒体文件。自定义域名须先审核并加入白名单。
 - 对每条线路保存来源名、原始播放项、解析状态、媒体类型、失败原因；不能把播放页 URL 当成媒体 URL。
 - 优先选择公开、稳定、无需登录且允许跨域访问的测试源。不要把网上随意搜到的配置文件直接当成可信代码执行。
 - type 3 / Spider 需要运行时、依赖和更高权限，先不纳入静态站主线。
@@ -70,3 +71,8 @@ Node WebTorrent bridge 仅保留为可选实验目录，不是 OpenScreen 的部
 ## 社区配置导入
 
 OpenScreen 可从 TVboxorg 与 jiusanzhou 两个公开配置仓库读取 `sites`，只保留 Type 0/1 且允许搜索的 CMS API，按 API URL 去重保存到浏览器。Type 3 Spider、JAR、解析器和直播列表不参与点播搜索。上游状态不是浏览器可用性保证；来源 API 的 CORS、请求参数和媒体地址仍需独立验证。
+
+
+## CMS 代理的边界
+
+CMS Worker 地址：`https://openscreen-cms-proxy.berlinye163.workers.dev`。它只解决浏览器到 CMS 检索 API 的跨域问题，不保证上游 API 在线或返回正确结构。检索成功后，视频仍由浏览器直连来源媒体 URL；MP4/WebM 可否播放取决于来源是否允许媒体访问，HLS 还要求清单与分片满足浏览器 CORS。Referer、Cookie、地区限制、加密/DRM、失效链接均不会由该代理绕过。代理目前只支持白名单内的 HTTPS MacCMS 常见接口路径。
