@@ -34,7 +34,14 @@ function json(res, status, value) {
 }
 
 const statusServer = http.createServer((req, res) => {
-  if (req.method === 'OPTIONS') return json(res, 204, {})
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'GET, OPTIONS',
+      'access-control-allow-headers': 'content-type'
+    })
+    return res.end()
+  }
   if (req.method !== 'GET') return json(res, 405, { error: 'method_not_allowed' })
   if (req.url === '/health') {
     return json(res, 200, { ok: true, service: 'openscreen-webtorrent-node-lab', node: process.version })
