@@ -62,7 +62,7 @@
   function renderPlayback(item){
     const sources=readPlaybackSources(item),wrap=$("playbackSources");
     if(!wrap)return;
-    wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="删除线路">×</button></div>').join(""):'<div class="playback-empty">还没有播放线路。添加你有权使用的 MP4、WebM 或 HLS 播放地址。</div>';
+    wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="删除线路">×</button></div>').join(""):'<div class="playback-empty">暂无匹配的播放线路，数据源接入后会自动显示。</div>';
     const player=$("openScreenPlayer");
     if(player && sources.length && !player.dataset.initialized){player.dataset.initialized="1";playSource(sources[0],0)}
     wrap.querySelectorAll("[data-source-index]").forEach(button=>button.addEventListener("click",()=>playSource(sources[Number(button.dataset.sourceIndex)],Number(button.dataset.sourceIndex))));
