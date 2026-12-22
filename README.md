@@ -74,3 +74,12 @@ python -m http.server 8080
 ## License
 
 项目代码采用 MIT License。第三方数据与素材遵循各自权利方的条款。
+
+
+## TVBox 数据源导入
+
+详情子页面提供一键导入，读取两个公开开源配置项目，并只导入浏览器适配范围内的 CMS Type 0/1：
+- TVboxorg 聚合配置：`https://raw.githubusercontent.com/TVboxorg/TVbox/main/dist/official.json`
+- jiusanzhou 聚合配置：`https://raw.githubusercontent.com/jiusanzhou/tvbox/main/tvbox.json`
+
+Type 3 Spider、JAR 运行时及解析器不导入。上游配置的“可用”只代表上游探测或配置状态，不等于 OpenScreen 浏览器端已成功播放；还需要逐源验证 CORS、搜索、详情和媒体播放。
