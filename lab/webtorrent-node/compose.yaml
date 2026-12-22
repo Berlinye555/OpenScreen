@@ -1,0 +1,22 @@
+services:
+  webtorrent-node:
+    build: .
+    container_name: openscreen-webtorrent-node-lab
+    restart: unless-stopped
+    environment:
+      PORT: "8095"
+      STATUS_PORT: "8096"
+      DATA_PATH: "/data"
+      MAX_UPLOAD: "524288"
+      MAX_DOWNLOAD: "2097152"
+      MAGNET_URI: "${MAGNET_URI:-}"
+    ports:
+      - "127.0.0.1:8095:8095"
+      - "127.0.0.1:8096:8096"
+    volumes:
+      - ./data:/data
+    mem_limit: 2g
+    cpus: 2.0
+    security_opt:
+      - no-new-privileges:true
+    init: true
