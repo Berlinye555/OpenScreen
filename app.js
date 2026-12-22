@@ -23,6 +23,20 @@
     if(!res.ok){let message="TMDB 请求失败（"+res.status+"）";try{const body=await res.json();message=body.status_message||message}catch{}throw new Error(message)}
     return res.json();
   }
+  function updateFeaturedHero(items){
+    const hero=$("hero"),first=items.find(item=>item.backdrop_path)||items[0];
+    const thumbs=$("heroThumbs");
+    if(!hero||!first)return;
+    if(first.backdrop_path)hero.style.backgroundImage='url("'+IMG+'original'+first.backdrop_path+'")';
+    const heading=hero.querySelector("h1"),desc=hero.querySelector(".hero-copy>p");
+    if(heading)heading.innerHTML='本周精选，<em>'+escapeHtml(titleOf(first))+'</em>';
+    if(desc)desc.textContent=first.overview||"发现正在流行的电影与剧集，找到下一部值得观看的作品。";
+    if(thumbs){
+      const picks=items.filter(item=>item.backdrop_path||item.poster_path).slice(0,6);
+      thumbs.innerHTML=picks.map((item,index)=>'<button class="hero-thumb" type="button" data-hero-index="'+index+'"><img loading="lazy" src="'+posterUrl(item.backdrop_path||item.poster_path,"w300")+'" alt=""><span>'+escapeHtml(titleOf(item))+'</span></button>').join("");
+      thumbs.querySelectorAll("[data-hero-index]").forEach((button,index)=>button.addEventListener("click",()=>openDetail(picks[index])));
+    }
+  }
   function renderCards(items){
     const grid=$("movieGrid");grid.innerHTML="";
     $("emptyState").classList.toggle("hidden",items.length!==0);
@@ -54,6 +68,7 @@
       else if(state.page==="tv"){data=await api("/trending/tv/week",{language:"zh-CN"});state.items=(data.results||[]).map(x=>normalize(x,"tv"))}
       else{data=await api("/trending/all/week",{language:"zh-CN"});state.items=(data.results||[]).filter(x=>["movie","tv"].includes(x.media_type))}
       setStatus(state.query?'搜索到 '+state.items.length+' 个结果':"已更新 · "+state.items.length+" 部作品");
+      if(!state.query&&state.page==="discover")updateFeaturedHero(state.items);
       renderCards(currentItems());
     }catch(error){setStatus(error.message,true);renderCards([]);}
   }
