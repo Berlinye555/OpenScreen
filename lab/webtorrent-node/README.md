@@ -1,0 +1,78 @@
+# WebTorrent Node bridge lab
+
+这是第二阶段的独立实验：用 Node.js 22 + WebTorrent 3.0.21 作为 Node-side peer，观察它能否连接传统 BT TCP/UDP peers，并通过 HTTP Range 将选中的 torrent 文件临时提供给浏览器。
+
+它不修改 OpenScreen 正式前端，也不把媒体永久存储到项目或 GitHub。实验下载块会写入本机 `./data`，停止容器后数据仍在；确认实验完成后可删除该目录。请注意，这仍然会占用服务器磁盘和出口带宽。
+
+## 服务器要求
+
+- Docker Engine + Docker Compose plugin
+- Node.js 不需要安装在宿主机，容器使用 Node 22
+- 建议先留出至少 5 GB 可用磁盘空间
+- Compose 限制容器为 2 CPU / 2 GB RAM
+- 端口只绑定到 `127.0.0.1`，不直接暴露公网
+
+## 启动
+
+```bash
+cd OpenScreen/lab/webtorrent-node
+cp .env.example .env
+nano .env
+```
+
+把官方 WebTorrent 浏览器实验页中 Sintel 的 Magnet 填入 `MAGNET_URI`，然后：
+
+```bash
+docker compose up -d --build
+docker compose logs -f
+```
+
+状态接口（本机）：
+
+```bash
+curl http://127.0.0.1:8096/health
+curl http://127.0.0.1:8096/status
+```
+
+`/status` 返回 torrent metadata、Peer 数、上传/下载速度、进度及文件列表。媒体服务器支持 Range 请求，地址形如：
+
+```
+http://127.0.0.1:8095/media/<infoHash>/<torrent-file-path>
+```
+
+文件路径请从 `/status` 的 files 字段取得并进行 URL 编码。
+
+## 从本地电脑安全访问
+
+服务器端口没有公开监听。通过 SSH 隧道：
+
+```bash
+ssh -L 8095:127.0.0.1:8095 -L 8096:127.0.0.1:8096 USER@SERVER_IP
+```
+
+然后在本机浏览器打开状态 API，媒体 URL 使用 `http://127.0.0.1:8095/...`。
+
+## 需要验证的结论
+
+1. Node 端能否发现并连接普通 BT TCP/UDP peers。
+2. `numPeers` 是否增长，下载速度是否持续大于 0。
+3. HTTP Range 是否返回 206，浏览器能否拖动进度。
+4. 服务器端是否仅临时缓存，不向 OpenScreen 上传或托管永久媒体文件。
+
+## 安全和成本
+
+- 仅使用自己拥有、公共领域或明确授权的 Magnet。
+- Node WebTorrent 默认会向其他节点上传已下载数据；本实验将上传速度限制为 512 KiB/s，下载限制为 2 MiB/s。
+- 端口仅绑定回环地址。不要直接改为公网监听，也不要把这个实验服务做成匿名开放的 Magnet 添加接口。
+- `./data` 是临时实验缓存目录，不是媒体库；清理前先停止容器。
+- 服务器流量和磁盘空间仍然会消耗腾讯云配额。
+
+## 停止与清理
+
+```bash
+docker compose down
+# 确认不再需要实验缓存后再执行：
+rm -rf ./data
+```
+
+Node 端普通 Peer 与 WebRTC Peer 的混合互通仍需以实际连接和传输测试为准，不能仅凭服务启动成功判定通过。
