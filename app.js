@@ -124,9 +124,9 @@
       const detailDoc=new DOMParser().parseFromString(detailHtml,"text/html");
       const detailTitle=(detailDoc.querySelector(".x-dbjs-title")?.textContent||match.title).replace(/\s+/g," ").trim();
       const playLink=detailDoc.querySelector("a[href*='plugin=plyr_player']");
-      let gid=match.id;
-      if(playLink){try{gid=new URL(playLink.getAttribute("href"),"https://pomo.mom").searchParams.get("gid")||gid}catch{}}
-      const playHtml=await pomoRequest("/pomo/play",{gid});
+      let gid=match.id,playUrl="";
+      if(playLink){try{playUrl=new URL(playLink.getAttribute("href"),"https://pomo.mom").href;gid=new URL(playUrl).searchParams.get("gid")||gid}catch{}}
+      const playHtml=await pomoRequest("/pomo/play",playUrl?{url:playUrl}:{gid});
       const rawMatch=playHtml.match(/(?:const|let|var)?\s*(?:window\.)?rawData\s*=\s*(\[[\s\S]*?\])\s*;?/);
       if(!rawMatch){
         const pageTitle=playHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()||"无标题";
@@ -146,7 +146,7 @@
       if(!episodes.length)throw new Error("POMO 选集里没有可识别的在线播放地址");
       const resolved=await Promise.all(episodes.map(async episode=>{
         try{
-          const data=await pomoRequest("/pomo/resolve",{gid,url:episode.url});
+          const data=await pomoRequest("/pomo/resolve",{gid,url:episode.url,...(playUrl?{playUrl}:{})});
           if(!data.url||!/^https?:\/\//i.test(data.url))return null;
           const quality=(episode.name.match(/4k|2160p|1080p|720p|蓝光|超清|高清/i)||[])[0]||"在线播放";
           return {name:episode.name||"POMO 在线线路",quality,url:data.url};
