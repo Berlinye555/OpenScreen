@@ -78,8 +78,8 @@
     if(player && sources.length && !player.dataset.initialized){player.dataset.initialized="1";playSource(sources[0],0)}
     wrap.querySelectorAll("[data-source-index]").forEach(button=>button.addEventListener("click",()=>playSource(sources[Number(button.dataset.sourceIndex)],Number(button.dataset.sourceIndex))));
     wrap.querySelectorAll("[data-remove-index]").forEach(button=>button.addEventListener("click",()=>{
-      const next=sources.filter((_,i)=>i!==Number(button.dataset.removeIndex));savePlaybackSources(item,next);renderPlayback(item);
-      if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}
+      const removedIndex=Number(button.dataset.removeIndex),next=sources.filter((_,i)=>i!==removedIndex);savePlaybackSources(item,next);renderPlayback(item);
+      if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}else{const nextIndex=Math.min(removedIndex,next.length-1);playSource(next[nextIndex],nextIndex)}
     }));
     const form=$("addPlaybackSource");
     if(form)form.onsubmit=event=>{
@@ -94,7 +94,7 @@
   async function playSource(source,index){
     const player=$("openScreenPlayer"),status=$("playerStatus");if(!player||!source)return;
     document.querySelectorAll(".play-source-select").forEach(button=>button.classList.toggle("active",Number(button.dataset.sourceIndex)===index));
-    player.pause();player.removeAttribute("src");player.load();status.textContent="正在加载 "+source.name+" · "+source.quality;
+    player.pause();if(window.openScreenHls){window.openScreenHls.destroy();window.openScreenHls=null}player.removeAttribute("src");player.load();status.textContent="正在加载 "+source.name+" · "+source.quality;
     const isHls=/\.m3u8(\?|#|$)/i.test(source.url);
     if(isHls && !player.canPlayType("application/vnd.apple.mpegurl")){
       try{
@@ -105,7 +105,6 @@
           });
         }
         if(!window.Hls.isSupported())throw new Error("当前浏览器不支持 HLS 播放");
-        if(window.openScreenHls)window.openScreenHls.destroy();
         window.openScreenHls=new window.Hls();window.openScreenHls.loadSource(source.url);window.openScreenHls.attachMedia(player);
         window.openScreenHls.on(window.Hls.Events.MANIFEST_PARSED,()=>{status.textContent="已加载 · "+source.quality+" · 点击播放";player.play().catch(()=>{})});
         window.openScreenHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)status.textContent="播放失败：该线路不可用或受到跨域限制，请切换线路"});
