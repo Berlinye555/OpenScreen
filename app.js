@@ -1,10 +1,11 @@
 (() => {
   const API = "https://openscreen-tmdb.berlinye163.workers.dev/tmdb";
+  const POMO_API = "https://openscreen-tmdb.berlinye163.workers.dev";
   const IMG = "https://image.tmdb.org/t/p/";
   const $ = (id) => document.getElementById(id);
   const supportedRegions = ["US","CN","GB","JP","KR","CA","AU","DE","FR","IN","BR","MX"];
   function detectRegion(){try{const locales=[...(navigator.languages||[]),navigator.language].filter(Boolean);for(const locale of locales){const region=new Intl.Locale(locale).region;if(region && supportedRegions.includes(region))return region;}}catch{}return "US"}
-  const state = { region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null };
+  const state = { region: detectRegion(), page: "discover", filter: "all", items: [], query: "", selected: null, playback: { key: "", sources: [], loading: false, error: "", matchedTitle: "" } };
   const regionNames = {US:"美国",CN:"中国",GB:"英国",JP:"日本",KR:"韩国",CA:"加拿大",AU:"澳大利亚",DE:"德国",FR:"法国",IN:"印度",BR:"巴西",MX:"墨西哥"};
   const detailModal = $("detailModal");
 
@@ -57,19 +58,129 @@
     }catch(error){setStatus(error.message,true);renderCards([]);}
   }
   function playbackKey(item){return mediaType(item)+":"+item.id}
-  function readPlaybackSources(item){try{return JSON.parse(localStorage.getItem("openscreen_sources_"+playbackKey(item))||"[]")}catch{return []}}
-  function savePlaybackSources(item,sources){localStorage.setItem("openscreen_sources_"+playbackKey(item),JSON.stringify(sources))}
-  function renderPlayback(item){
-    const sources=readPlaybackSources(item),wrap=$("playbackSources");
+  async function pomoRequest(path,params={}){
+    const url=new URL(POMO_API+path);
+    Object.entries(params).forEach(([key,value])=>url.searchParams.set(key,String(value)));
+    const response=await fetch(url,{headers:{Accept:path==="/pomo/search"||path==="/pomo/detail"||path==="/pomo/play"?"text/html":"application/json"}});
+    if(!response.ok){let detail="";try{const data=await response.json();detail=data.error||""}catch{}throw new Error(detail||"POMO 请求失败（"+response.status+"）")}
+    return path==="/pomo/search"||path==="/pomo/detail"||path==="/pomo/play"?response.text():response.json();
+  }
+  function normalizeMatchTitle(value){return String(value||"").toLowerCase().replace(/（.*?）|\(.*?\)/g,"").replace(/[^a-z0-9\u3400-\u9fff]/g,"")}
+  function parsePomoSearch(html){
+    const doc=new DOMParser().parseFromString(html,"text/html"),found=[],seen=new Set();
+    doc.querySelectorAll("main .grid a[href], main a[href] img").forEach(node=>{
+      const link=node.matches("a[href]")?node:node.closest("a[href]");
+      if(!link)return;
+      const image=link.querySelector("img")||node;
+      const href=link.getAttribute("href")||"";
+      let id="";try{id=new URL(href,POMO_API).pathname.match(/\/(\d{1,12})\/?$/)?.[1]||""}catch{}
+      if(!id||seen.has(id))return;
+      seen.add(id);
+      let card=link;
+      for(let i=0;i<5&&card.parentElement;i++){if(card.querySelector("h2,h3,h4")){const heading=card.querySelector("h2,h3,h4");if(heading.textContent.trim().length>1)break}card=card.parentElement}
+      const heading=card.querySelector("h2,h3,h4");
+      const title=(heading?.textContent||image?.getAttribute("alt")||link.getAttribute("aria-label")||"").replace(/\s+/g," ").trim();
+      const text=(card.textContent||"").replace(/\s+/g," ").trim();
+      const year=(text.match(/\b(19|20)\d{2}\b/)||[])[0]||"";
+      if(title)found.push({id,title,year,href:new URL(href,POMO_API).href});
+    });
+    return found;
+  }
+  function pomoMatchScore(candidate,item){
+    const wanted=[titleOf(item),item.original_title,item.original_name,item.name].filter(Boolean).map(normalizeMatchTitle).filter(Boolean);
+    const got=normalizeMatchTitle(candidate.title);
+    let score=0;
+    for(const title of wanted){
+      if(!title||!got)continue;
+      if(title===got)score=Math.max(score,1);
+      else if(title.length>=3&&(got.includes(title)||title.includes(got)))score=Math.max(score,0.84);
+      else{
+        const common=[...new Set(title)].filter(ch=>got.includes(ch)).length;
+        score=Math.max(score,common/Math.max(new Set(title).size,new Set(got).size));
+      }
+    }
+    const year=yearOf(item);
+    if(year!=="年份未知"&&candidate.year===year)score=Math.min(1,score+0.08);
+    return score;
+  }
+  async function findPomoMatch(item){
+    const keywords=[titleOf(item),item.original_title,item.original_name].filter((v,i,a)=>v&&a.indexOf(v)===i);
+    let candidates=[];
+    for(const keyword of keywords){
+      const html=await pomoRequest("/pomo/search",{keyword});
+      candidates=parsePomoSearch(html);
+      if(candidates.length)break;
+    }
+    if(!candidates.length)throw new Error("POMO 没有返回搜索结果");
+    candidates=candidates.map(candidate=>({...candidate,score:pomoMatchScore(candidate,item)})).sort((a,b)=>b.score-a.score);
+    if(candidates[0].score<0.42)throw new Error("POMO 搜索到影片，但没有足够可靠的同名匹配");
+    return candidates[0];
+  }
+  async function loadPomoPlayback(item,key){
+    try{
+      const match=await findPomoMatch(item);
+      const detailHtml=await pomoRequest("/pomo/detail",{id:match.id});
+      const detailDoc=new DOMParser().parseFromString(detailHtml,"text/html");
+      const detailTitle=(detailDoc.querySelector(".x-dbjs-title")?.textContent||match.title).replace(/\s+/g," ").trim();
+      const playLink=detailDoc.querySelector("a[href*='plugin=plyr_player']");
+      let gid=match.id;
+      if(playLink){try{gid=new URL(playLink.getAttribute("href"),"https://pomo.mom").searchParams.get("gid")||gid}catch{}}
+      const playHtml=await pomoRequest("/pomo/play",{gid});
+      const rawMatch=playHtml.match(/const\s+rawData\s*=\s*(\[[\s\S]*?\]);/);
+      if(!rawMatch)throw new Error("已匹配到《"+detailTitle+"》，但 POMO 播放页没有提供可识别的选集数据");
+      let rawData;
+      try{rawData=JSON.parse(rawMatch[1])}catch{throw new Error("POMO 选集数据格式暂不兼容")}
+      if(!Array.isArray(rawData)||!rawData.length)throw new Error("POMO 播放页没有可用选集");
+      const episodes=rawData.map((value,index)=>{
+        const raw=String(value||""),split=raw.indexOf("$");
+        return {name:(split>=0?raw.slice(0,split):"线路 "+(index+1)).trim(),url:(split>=0?raw.slice(split+1):raw).trim()};
+      }).filter(x=>/^https?:\/\//i.test(x.url)).slice(0,12);
+      if(!episodes.length)throw new Error("POMO 选集里没有可识别的在线播放地址");
+      const resolved=await Promise.all(episodes.map(async episode=>{
+        try{
+          const data=await pomoRequest("/pomo/resolve",{gid,url:episode.url});
+          if(!data.url||!/^https?:\/\//i.test(data.url))return null;
+          const quality=(episode.name.match(/4k|2160p|1080p|720p|蓝光|超清|高清/i)||[])[0]||"在线播放";
+          return {name:episode.name||"POMO 在线线路",quality,url:data.url};
+        }catch{return null}
+      }));
+      const sources=resolved.filter(Boolean);
+      if(!sources.length)throw new Error("影片已匹配，但 POMO 解析器没有返回可用的视频地址");
+      if(state.playback.key!==key)return;
+      state.playback={key,sources,loading:false,error:"",matchedTitle:detailTitle};
+      renderPlaybackRows(item);
+    }catch(error){
+      if(state.playback.key!==key)return;
+      state.playback={key,sources:[],loading:false,error:error.message||"播放源匹配失败",matchedTitle:""};
+      renderPlaybackRows(item);
+    }
+  }
+  function renderPlaybackRows(item){
+    const wrap=$("playbackSources"),status=$("playerStatus");
     if(!wrap)return;
-    wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="删除线路">×</button></div>').join(""):'<div class="playback-empty">暂无匹配的播放线路，数据源接入后会自动显示。</div>';
-    const player=$("openScreenPlayer");
-    if(player && sources.length && !player.dataset.initialized){player.dataset.initialized="1";playSource(sources[0],0)}
+    const sources=state.playback.sources||[];
+    if(status){
+      status.textContent=state.playback.loading?"正在 POMO 搜索影片并解析在线播放线路…":
+        sources.length?"已匹配《"+state.playback.matchedTitle+"》 · "+sources.length+" 条线路，选择线路后播放":
+        state.playback.error||"暂未匹配到可直接播放的线路";
+    }
+    wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="移除线路">×</button></div>').join(""):
+      '<div class="playback-empty">'+(state.playback.loading?"正在连接 POMO 资源库…":escapeHtml(state.playback.error||"暂无匹配的在线播放线路"))+'</div>';
     wrap.querySelectorAll("[data-source-index]").forEach(button=>button.addEventListener("click",()=>playSource(sources[Number(button.dataset.sourceIndex)],Number(button.dataset.sourceIndex))));
     wrap.querySelectorAll("[data-remove-index]").forEach(button=>button.addEventListener("click",()=>{
-      const removedIndex=Number(button.dataset.removeIndex),next=sources.filter((_,i)=>i!==removedIndex);savePlaybackSources(item,next);renderPlayback(item);
-      if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}else{const nextIndex=Math.min(removedIndex,next.length-1);playSource(next[nextIndex],nextIndex)}
+      const index=Number(button.dataset.removeIndex);
+      state.playback.sources=sources.filter((_,i)=>i!==index);
+      renderPlaybackRows(item);
+      if(!state.playback.sources.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();if(status)status.textContent="线路已清空"}
     }));
+  }
+  function renderPlayback(item){
+    const key=playbackKey(item);
+    if(state.playback.key!==key){
+      state.playback={key,sources:[],loading:true,error:"",matchedTitle:""};
+      renderPlaybackRows(item);
+      loadPomoPlayback(item,key);
+    }else renderPlaybackRows(item);
   }
   async function playSource(source,index){
     const player=$("openScreenPlayer"),status=$("playerStatus");if(!player||!source)return;
