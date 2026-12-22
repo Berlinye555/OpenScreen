@@ -223,3 +223,37 @@ body{background:#111214;color:#f3f4f6}
 .tvbox-import-row{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
 .tvbox-import-row button{border:1px solid #71869a;border-radius:6px;background:#293b4a;color:#f5f8fa;padding:9px 13px;font-size:11px;cursor:pointer}
 .tvbox-import-row span{font-size:10px;color:#929ca6;line-height:1.6}
+
+
+/* Layout repair: detail page, player and TVBox controls must stay inside viewport */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+.detail-page{width:calc(100% - 112px);max-width:calc(100% - 112px);margin-left:112px;min-width:0;overflow:hidden}
+.detail-page .cinema-detail,.detail-page .cinema-main,.detail-page .openscreen-player-section,
+.detail-page .cinema-support,.detail-page .cinema-recommend,.detail-page .cinema-providers{width:100%;max-width:1280px;min-width:0;margin-left:auto;margin-right:auto}
+.detail-page .cinema-copy,.detail-page .player-section-heading,.detail-page .tvbox-settings,
+.detail-page .playback-sources,.detail-page #tvboxSourceList{min-width:0;max-width:100%}
+.detail-page #tvboxSourceForm{width:100%;min-width:0;grid-template-columns:minmax(130px,1fr) minmax(220px,2fr) minmax(125px,150px) auto;gap:8px}
+.detail-page #tvboxSourceForm>*{min-width:0;max-width:100%}
+.detail-page .tvbox-settings-heading{min-width:0;flex-wrap:wrap}
+.detail-page .tvbox-settings-heading span{max-width:100%;overflow-wrap:anywhere}
+.detail-page .tvbox-import-row{min-width:0}
+.detail-page .tvbox-import-row span{min-width:0;flex:1 1 260px}
+.detail-page .tvbox-source-item{min-width:0}
+.detail-page .tvbox-source-item>span{min-width:0;flex:1}
+.detail-page .tvbox-source-item small{overflow-wrap:anywhere;word-break:break-word}
+.detail-page #openScreenPlayer{max-width:100%;min-width:0}
+@media(max-width:900px){
+ .detail-page{width:100%;max-width:100%;margin-left:0}
+ .detail-page #tvboxSourceForm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .detail-page #tvboxSourceApi{grid-column:1/-1}
+ .detail-page #tvboxSourceForm button{min-height:40px}
+}
+@media(max-width:520px){
+ .detail-page .cinema-main{padding-left:16px;padding-right:16px}
+ .detail-page .openscreen-player-section{padding-left:12px;padding-right:12px}
+ .detail-page .tvbox-settings{padding:13px}
+ .detail-page #tvboxSourceForm{grid-template-columns:1fr}
+ .detail-page #tvboxSourceApi{grid-column:auto}
+ .detail-page .playback-sources{grid-template-columns:1fr}
+}
