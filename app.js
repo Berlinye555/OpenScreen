@@ -67,24 +67,56 @@
       renderCards(currentItems());
     }catch(error){setStatus(error.message,true);renderCards([]);}
   }
-  function renderExternalSources(item){
-    const title=titleOf(item),type=mediaType(item)==="tv"?"剧集":"电影";
-    const sites=[
-      {name:"奈菲影视",domain:"nfyingshi.com",url:"https://nfyingshi.com/",desc:"影视分类与在线播放站"},
-      {name:"奈飞工厂",domain:"netflixgc.com",url:"https://netflixgc.com/",desc:"电影与剧集资源入口"},
-      {name:"独播库",domain:"duboku.info",url:"https://duboku.info/",desc:"剧集与影视分类"},
-      {name:"FreeOK",domain:"gd-gdb.com",url:"https://gd-gdb.com/",desc:"电影、剧集与综艺"},
-      {name:"IBVIO",domain:"libvio.lat",url:"https://libvio.lat/",desc:"影视内容导航"},
-      {name:"山水资源",domain:"shanshui.xin",url:"https://shanshui.xin/",desc:"影视资源相关站点"},
-      {name:"POMO",domain:"pomo.mom",url:"https://pomo.mom/",desc:"高清电影索引与发现"}
-    ];
-    const grid=$("externalSourceResults");if(!grid)return;
-    grid.innerHTML=sites.map(site=>{
-      const search="https://www.google.com/search?q="+encodeURIComponent("site:"+site.domain+" "+title);
-      return '<article class="external-source-card"><div class="external-source-top"><b>'+escapeHtml(site.name)+'</b><span>'+type+'</span></div><p>'+escapeHtml(site.desc)+'</p><div class="external-source-actions"><a href="'+site.url+'" target="_blank" rel="noopener noreferrer">打开站点 ↗</a><a href="'+search+'" target="_blank" rel="noopener noreferrer">搜索《'+escapeHtml(title)+'》 ↗</a></div></article>';
-    }).join("");
+  function playbackKey(item){return mediaType(item)+":"+item.id}
+  function readPlaybackSources(item){try{return JSON.parse(localStorage.getItem("openscreen_sources_"+playbackKey(item))||"[]")}catch{return []}}
+  function savePlaybackSources(item,sources){localStorage.setItem("openscreen_sources_"+playbackKey(item),JSON.stringify(sources))}
+  function renderPlayback(item){
+    const sources=readPlaybackSources(item),wrap=$("playbackSources");
+    if(!wrap)return;
+    wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="删除线路">×</button></div>').join(""):'<div class="playback-empty">还没有播放线路。添加你有权使用的 MP4、WebM 或 HLS 播放地址。</div>';
+    const player=$("openScreenPlayer");
+    if(player && sources.length && !player.dataset.initialized){player.dataset.initialized="1";playSource(sources[0],0)}
+    wrap.querySelectorAll("[data-source-index]").forEach(button=>button.addEventListener("click",()=>playSource(sources[Number(button.dataset.sourceIndex)],Number(button.dataset.sourceIndex))));
+    wrap.querySelectorAll("[data-remove-index]").forEach(button=>button.addEventListener("click",()=>{
+      const next=sources.filter((_,i)=>i!==Number(button.dataset.removeIndex));savePlaybackSources(item,next);renderPlayback(item);
+      if(!next.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();$("playerStatus").textContent="线路已移除"}
+    }));
+    const form=$("addPlaybackSource");
+    form?.addEventListener("submit",event=>{
+      event.preventDefault();
+      const url=$("playbackUrl").value.trim(),name=$("playbackName").value.trim()||("线路 "+(sources.length+1)),quality=$("playbackQuality").value;
+      let parsed;try{parsed=new URL(url)}catch{toast("请输入有效的播放地址");return}
+      if(parsed.protocol!=="https:"){toast("目前只接受 HTTPS 播放地址");return}
+      if(!/\.(m3u8|mp4|webm)(\?|#|$)/i.test(parsed.pathname+parsed.search+parsed.hash)){toast("地址需为可直接访问的 m3u8、MP4 或 WebM 文件");return}
+      sources.push({url:parsed.href,name,quality});savePlaybackSources(item,sources);renderPlayback(item);playSource(sources[sources.length-1],sources.length-1);form.reset();$("playbackQuality").value="1080P";toast("播放线路已添加到本机");
+    });
   }
-  async function openDetail(item){
+  async function playSource(source,index){
+    const player=$("openScreenPlayer"),status=$("playerStatus");if(!player||!source)return;
+    document.querySelectorAll(".play-source-select").forEach(button=>button.classList.toggle("active",Number(button.dataset.sourceIndex)===index));
+    player.pause();player.removeAttribute("src");player.load();status.textContent="正在加载 "+source.name+" · "+source.quality;
+    const isHls=/\.m3u8(\?|#|$)/i.test(source.url);
+    if(isHls && !player.canPlayType("application/vnd.apple.mpegurl")){
+      try{
+        if(!window.Hls){
+          await new Promise((resolve,reject)=>{
+            const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js";
+            script.onload=resolve;script.onerror=()=>reject(new Error("HLS 播放组件加载失败"));document.head.appendChild(script);
+          });
+        }
+        if(!window.Hls.isSupported())throw new Error("当前浏览器不支持 HLS 播放");
+        if(window.openScreenHls)window.openScreenHls.destroy();
+        window.openScreenHls=new window.Hls();window.openScreenHls.loadSource(source.url);window.openScreenHls.attachMedia(player);
+        window.openScreenHls.on(window.Hls.Events.MANIFEST_PARSED,()=>{status.textContent="已加载 · "+source.quality+" · 点击播放";player.play().catch(()=>{})});
+        window.openScreenHls.on(window.Hls.Events.ERROR,(_,data)=>{if(data.fatal)status.textContent="播放失败：该线路不可用或受到跨域限制，请切换线路"});
+      }catch(error){status.textContent=error.message+"，请切换线路"}
+    }else{
+      player.src=source.url;player.load();
+      player.onloadedmetadata=()=>{status.textContent="已加载 · "+source.quality+" · "+(player.videoWidth?player.videoWidth+"×"+player.videoHeight:"");};
+      player.onerror=()=>{status.textContent="播放失败：地址无效、跨域限制或媒体格式不受支持，请切换线路"};
+    }
+  }
+    async function openDetail(item){
     state.selected=item;detailModal.showModal();
     const type=mediaType(item),backdrop=item.backdrop_path?IMG+"original"+item.backdrop_path:"";
     const poster=posterUrl(item.poster_path,"w500");
@@ -98,8 +130,8 @@
       '<div class="cinema-cast-block"><div class="cinema-section-label">TOP CAST <span>主要演职员</span></div><div class="cinema-cast" id="detailCast"><span class="cinema-muted">正在加载演职员…</span></div></div></div>'+
       '<div class="cinema-stills" id="detailStills"><div class="still-placeholder">正在加载剧照…</div></div></div>'+
       '<div class="cinema-recommend"><div class="cinema-recommend-heading"><div><div class="cinema-section-label">YOU MAY ALSO LIKE</div><h3>你可能也喜欢</h3></div><span class="cinema-muted">更多精彩作品</span></div><div class="recommend-strip" id="detailRecommendations"><span class="cinema-muted">正在加载相关推荐…</span></div></div>'+
-      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="external-sources-section"><div class="external-sources-heading"><div><div class="cinema-section-label">THIRD-PARTY DISCOVERY</div><h3>第三方影视站点</h3></div><span class="cinema-muted">站外访问 · 请自行确认内容来源与版权</span></div><div class="external-source-grid" id="externalSourceResults"></div><p class="external-sources-note">这些入口只提供站点导航和片名搜索，不代表站点拥有作品版权。OpenScreen 不抓取或托管第三方视频地址。</p></section>';
-    renderExternalSources(item);
+      '</div><section class="providers-section cinema-providers"><h3 class="providers-heading">在哪里观看</h3><p class="providers-note">正版流媒体平台 · '+regionNames[state.region]+'</p><div id="providerResults"><div class="provider-empty">正在查询观看平台…</div></div></section><section class="openscreen-player-section"><div class="player-section-heading"><div><div class="cinema-section-label">MULTI-SOURCE PLAYER</div><h3>在线播放</h3><p>切换已添加的播放线路；视频由来源站点直接提供，不经过 OpenScreen 服务器。</p></div><span class="player-local-tag">本机线路库</span></div><video id="openScreenPlayer" controls playsinline preload="metadata"></video><div class="player-status" id="playerStatus">尚未添加播放线路</div><div class="playback-sources" id="playbackSources"></div><form class="add-playback-source" id="addPlaybackSource"><div class="add-source-title">添加播放线路</div><div class="add-source-fields"><input id="playbackName" type="text" maxlength="24" placeholder="线路名称，例如：官方线路"><input id="playbackUrl" type="url" required placeholder="HTTPS 的 m3u8 / MP4 / WebM 地址"><select id="playbackQuality"><option>4K</option><option selected>1080P</option><option>720P</option><option>480P</option><option>未知</option></select><button type="submit">添加线路</button></div><small>仅添加你拥有使用权或获准嵌入的直连媒体地址。线路保存在当前浏览器，不上传到 OpenScreen 服务器。</small></form></section>';
+    renderPlayback(item);
     $("detailClose").addEventListener("click",()=>detailModal.close());
     $("detailSave").addEventListener("click",()=>{toggleSaved(item);$("detailSave").textContent=isSaved(item)?"♥ 已收藏":"＋ 加入清单"});
     try{
