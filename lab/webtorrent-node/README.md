@@ -14,6 +14,14 @@
 
 ## 启动
 
+如果服务器还没有项目目录，先克隆仓库：
+
+```bash
+git clone https://github.com/Berlinye555/OpenScreen.git
+```
+
+然后进入实验目录：
+
 ```bash
 cd OpenScreen/lab/webtorrent-node
 cp .env.example .env
