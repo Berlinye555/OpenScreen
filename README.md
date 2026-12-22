@@ -45,7 +45,7 @@ Node 端桥接代码仅保留为可选实验，不是网站部署前提，也不
 - `lab/webtorrent/`：独立的浏览器端 P2P 播放实验
 - `lab/webtorrent-node/`：可选的 Node.js WebTorrent 桥接实验，不是部署依赖
 - `docs/PLAYBACK_ARCHITECTURE.md`：播放架构与实施顺序
-- Cloudflare Worker：TMDB API 代理，Token 通过 Worker Secret 管理
+- Cloudflare Workers：TMDB 元数据代理（Token 通过 Secret 管理）与受限 CMS 检索代理（只转发白名单 CMS API，不代理媒体流）
 
 ## 本地运行
 
@@ -60,7 +60,7 @@ python -m http.server 8080
 ## 部署
 
 - 前端：GitHub Pages，分支 `main`，目录 `/(root)`
-- API 代理：Cloudflare Worker（仅用于 TMDB API）
+- API 代理：Cloudflare Worker 分别代理 TMDB 与白名单 CMS 检索 API；CMS Worker 不转发视频媒体内容
 - 媒体：本项目不托管视频文件；播放实验由浏览器直接连接来源或 P2P 网络
 
 ## 数据与归属说明
@@ -83,3 +83,8 @@ python -m http.server 8080
 - jiusanzhou 聚合配置：`https://raw.githubusercontent.com/jiusanzhou/tvbox/main/tvbox.json`
 
 Type 3 Spider、JAR 运行时及解析器不导入。上游配置的“可用”只代表上游探测或配置状态，不等于 OpenScreen 浏览器端已成功播放；还需要逐源验证 CORS、搜索、详情和媒体播放。
+
+
+## CMS 检索代理
+
+浏览器请求第三方 CMS 时常遇到 CORS 限制。当前增加独立 Cloudflare Worker：`https://openscreen-cms-proxy.berlinye163.workers.dev`。它只允许指定的 HTTPS CMS 域名、`/api.php/provide/vod` 路径和 `videolist/detail` 操作，限制响应体 2 MB；不接受任意 URL，不转发视频流。未列入白名单的自定义来源暂不可通过该代理。即使 CMS 检索成功，来源返回的媒体地址仍需浏览器直接访问，可能受 Referer、媒体 CORS、地区限制或失效影响。
