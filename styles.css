@@ -330,3 +330,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .detail-page .playback-group-tab{min-height:54px;padding:8px}
  .detail-page .playback-episodes{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Per-source TVBox diagnostics */
+.tvbox-diagnostics{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);color:var(--muted);font-size:12px}.tvbox-diagnostics summary{padding:12px 14px;cursor:pointer;color:#c9c7cf}.tvbox-diagnostics>div{padding:0 14px 10px;max-height:260px;overflow:auto}.tvbox-diagnostics p{display:flex;justify-content:space-between;gap:16px;margin:0;padding:9px 0;border-top:1px solid var(--line)}.tvbox-diagnostics p b{color:var(--text);min-width:110px}.tvbox-diagnostics p span{text-align:right;overflow-wrap:anywhere}@media(max-width:600px){.tvbox-diagnostics p{display:block}.tvbox-diagnostics p span{display:block;text-align:left;margin-top:4px}}
