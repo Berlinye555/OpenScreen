@@ -65,3 +65,8 @@ Node WebTorrent bridge 仅保留为可选实验目录，不是 OpenScreen 的部
 - [WebTorrent 文档](https://webtorrent.io/docs)：浏览器 createServer、Service Worker、file.streamTo。
 - [WebTorrent FAQ](https://webtorrent.io/faq)：浏览器必须连接 WebRTC-capable peers。
 - [hls.js 文档](https://github.com/video-dev/hls.js)：HLS 通过 HTML5 video + MSE/MMS 播放；Safari 可使用原生 HLS。
+
+
+## 社区配置导入
+
+OpenScreen 可从 TVboxorg 与 jiusanzhou 两个公开配置仓库读取 `sites`，只保留 Type 0/1 且允许搜索的 CMS API，按 API URL 去重保存到浏览器。Type 3 Spider、JAR、解析器和直播列表不参与点播搜索。上游状态不是浏览器可用性保证；来源 API 的 CORS、请求参数和媒体地址仍需独立验证。
