@@ -105,14 +105,15 @@
   }
   async function findPomoMatch(item){
     const keywords=[titleOf(item),item.original_title,item.original_name].filter((v,i,a)=>v&&a.indexOf(v)===i);
-    let candidates=[];
+    const all=new Map();
     for(const keyword of keywords){
-      const html=await pomoRequest("/pomo/search",{keyword});
-      candidates=parsePomoSearch(html);
-      if(candidates.length)break;
+      try{
+        const html=await pomoRequest("/pomo/search",{keyword});
+        parsePomoSearch(html).forEach(candidate=>all.set(candidate.id,candidate));
+      }catch{}
     }
+    const candidates=[...all.values()].map(candidate=>({...candidate,score:pomoMatchScore(candidate,item)})).sort((a,b)=>b.score-a.score);
     if(!candidates.length)throw new Error("POMO 没有返回搜索结果");
-    candidates=candidates.map(candidate=>({...candidate,score:pomoMatchScore(candidate,item)})).sort((a,b)=>b.score-a.score);
     if(candidates[0].score<0.42)throw new Error("POMO 搜索到影片，但没有足够可靠的同名匹配");
     return candidates[0];
   }
@@ -165,7 +166,7 @@
         state.playback.error||"暂未匹配到可直接播放的线路";
     }
     wrap.innerHTML=sources.length?sources.map((source,index)=>'<div class="play-source-row"><button class="play-source-select '+(index===0?"active":"")+'" data-source-index="'+index+'"><span class="play-source-name">'+escapeHtml(source.name)+'</span><span class="play-source-quality">'+escapeHtml(source.quality)+'</span></button><button class="play-source-remove" data-remove-index="'+index+'" aria-label="移除线路">×</button></div>').join(""):
-      '<div class="playback-empty">'+(state.playback.loading?"正在连接 POMO 资源库…":escapeHtml(state.playback.error||"暂无匹配的在线播放线路"))+'</div>';
+      '<div class="playback-empty">'+(state.playback.loading?"正在连接 POMO 资源库…":escapeHtml(state.playback.error||"暂无匹配的在线播放线路"))+'</div>'+(state.playback.error&&!state.playback.loading?'<button class="playback-retry" type="button" data-retry-playback>重新匹配</button>':"");
     wrap.querySelectorAll("[data-source-index]").forEach(button=>button.addEventListener("click",()=>playSource(sources[Number(button.dataset.sourceIndex)],Number(button.dataset.sourceIndex))));
     wrap.querySelectorAll("[data-remove-index]").forEach(button=>button.addEventListener("click",()=>{
       const index=Number(button.dataset.removeIndex);
@@ -173,6 +174,12 @@
       renderPlaybackRows(item);
       if(!state.playback.sources.length){const player=$("openScreenPlayer");player.pause();player.removeAttribute("src");player.load();if(status)status.textContent="线路已清空"}
     }));
+    const retry=wrap.querySelector("[data-retry-playback]");
+    if(retry)retry.addEventListener("click",()=>{
+      state.playback={key:playbackKey(item),sources:[],loading:true,error:"",matchedTitle:""};
+      renderPlaybackRows(item);
+      loadPomoPlayback(item,state.playback.key);
+    });
   }
   function renderPlayback(item){
     const key=playbackKey(item);
